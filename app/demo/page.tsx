@@ -1,4 +1,14 @@
 import Demo from "./Demo";
-export default async function DemoPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  return <Demo kitchen={(await searchParams).view === "kitchen"} />;
+export default async function DemoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; table?: string }>;
+}) {
+  const { view, table } = await searchParams;
+  return (
+    <Demo
+      start={view === "owner" || view === "kitchen" ? view : "menu"}
+      table={typeof table === "string" ? table.trim() : ""}
+    />
+  );
 }

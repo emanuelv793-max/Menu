@@ -1,0 +1,129 @@
+.owner {
+  width: min(92%, 680px);
+  margin: 22px auto 64px;
+}
+.owner h1 {
+  font: 600 clamp(35px, 6vw, 48px)/1.14 var(--display);
+  margin: 10px 0 24px;
+}
+.owner h2 {
+  font-size: 21px;
+  margin: 26px 0 14px;
+}
+.owner small {
+  color: var(--accent);
+  font-size: 10px;
+}
+.balance {
+  border-radius: 22px;
+  background: #124b3e;
+  color: white;
+  display: grid;
+  gap: 8px;
+  padding: 24px;
+  font-size: 14px;
+}
+.balance strong {
+  font-size: 38px;
+  letter-spacing: -0.05em;
+}
+.balance div {
+  border-top: 1px solid #ffffff44;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-top: 16px;
+  gap: 6px;
+  font-size: 13px;
+}
+.owner-links {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.owner-links button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  padding: 16px;
+}
+.owner-links button + button {
+  border-top: 1px solid var(--line);
+}
+.owner-links button:hover {
+  background: #f3f6f1;
+}
+.owner-links button > svg:first-child {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  color: var(--green);
+  background: #e6efe8;
+  border-radius: 12px;
+}
+.owner-links span,
+.owner > p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.owner-links b {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+}
+.owner-links svg:last-child {
+  margin-left: auto;
+}
+.owner > p {
+  margin-top: 16px;
+}
+.owner .sheet h2 {
+  margin: 0;
+  font-size: 28px;
+}
+.owner .sheet-body {
+  min-width: 0;
+  grid-template-columns: 100%;
+}
+.owner .sheet-body > svg {
+  margin: auto;
+}
+.owner ol {
+  padding-left: 22px;
+  margin: 0;
+}
+.owner li + li {
+  margin-top: 16px;
+}
+.account {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.owner dialog {
+  max-width: min(100%, 500px);
+}
+@media (max-width: 420px) {
+  .demo .demo-nav button {
+    padding: 10px 9px;
+  }
+  .demo .demo-nav {
+    gap: 2px;
+  }
+  .owner-links button {
+    padding: 13px;
+    gap: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .demo .demo-nav span:before {
+    content: "";
+  }
+  .owner small {
+    letter-spacing: 0.07em;
+  }
+}

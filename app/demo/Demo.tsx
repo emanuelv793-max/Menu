@@ -1,5 +1,7 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
+import Owner from "./Owner";
+import "./owner.css";
 import Link from "next/link";
 import Menu from "../_menu/Menu";
 import Kitchen, { type Ticket } from "../admin/_components/Kitchen";
@@ -45,28 +47,52 @@ function initial(): Ticket[] {
 }
 // Use the browser clock and saved cart only after hydration.
 const subscribe = () => () => {};
-export default function Demo({ kitchen }: { kitchen: boolean }) {
-  const ready = useSyncExternalStore(subscribe, () => true, () => false);
-  return ready ? <Simulation kitchen={kitchen} /> : <main className="notice">Cargando la demo…</main>;
+type Props = { start: string; table: string };
+export default function Demo(props: Props) {
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  return ready ? <Simulation {...props} /> : <main className="notice">Cargando la demo…</main>;
 }
 
-function Simulation({ kitchen }: { kitchen: boolean }) {
-  const [board, view] = useState(kitchen);
+function Simulation({ start, table }: Props) {
+  const [board, view] = useState(start);
   const [orders, change] = useState(initial);
+  const [catalog, edit] = useState(products);
+  const [paid, pay] = useState<string[]>([]);
   const [sync, setSync] = useState(Date.now);
+  const [selectedTable, selectTable] = useState(table);
+  function open(next: string) {
+    view(next);
+    window.scrollTo(0, 0);
+  }
   return (
     <div className="demo">
-      <nav className="demo-nav">
+      <nav className="demo-nav" aria-label="Modo de prueba">
         <Link href="/">← Domus</Link>
         <span>Demo · Sin pedidos reales</span>
-        <button aria-pressed={!board} onClick={() => view(false)}>
-          Carta
-        </button>
-        <button aria-pressed={board} onClick={() => view(true)}>
-          Cocina
-        </button>
+        {Object.entries({ menu: "Carta", kitchen: "Cocina", owner: "Dueño" }).map(([id, label]) => (
+          <button key={id} aria-pressed={board === id} onClick={() => open(id)}>
+            {label}
+          </button>
+        ))}
       </nav>
-      {board ? (
+      {board === "owner" ? (
+        <Owner
+          orders={orders}
+          products={catalog}
+          edit={edit}
+          paid={paid}
+          pay={pay}
+          open={open}
+          chooseTable={(number) => {
+            selectTable(number);
+            open("menu");
+          }}
+        />
+      ) : board === "kitchen" ? (
         <Kitchen
           orders={orders}
           sync={sync}
@@ -80,11 +106,12 @@ function Simulation({ kitchen }: { kitchen: boolean }) {
       ) : (
         <Menu
           storageKey="__demo_oliva"
-          table=""
+          table={selectedTable}
           restaurant={restaurant}
-          products={products}
+          products={catalog.filter((p) => p.is_active !== false)}
           simulate={(lines, table) => {
             const now = new Date();
+            selectTable(table);
             change((prev) => [
               ...prev,
               {

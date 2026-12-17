@@ -72,3 +72,9 @@ npm run dev
 ## Notas
 - El cliente puede pedir sin iniciar sesión a través de /api/orders.
 - El panel de cocina requiere login.
+
+### Probar como dueño desde un móvil
+
+Abre `/demo?view=owner` y pulsa **Guía**. No requiere credenciales. Prueba en una misma pestaña el recorrido Carta → Cocina → Dueño → Caja → Datos. Los cambios de precio y disponibilidad afectan solo a esta demo. El QR de prueba abre otra simulación si lo escaneas en otro dispositivo.
+
+Para acceder al panel real, entra en `/login` con un usuario de Supabase que tenga rol `admin`. El panel abre en Cocina. El rol `staff` permite usar Cocina y Caja. La demo y los datos de producción están separados.

@@ -91,6 +91,7 @@ export default function LoginPage() {
           ) : (
             <p>Falta conectar Supabase para iniciar sesión.</p>
           )}
+          <Link href="/demo?view=owner">Probar como dueño sin iniciar sesión →</Link>
           <Link href="/demo?view=kitchen">Explorar la cocina de prueba →</Link>
         </form>
       </section>
