@@ -8,5 +8,3 @@ export const supabaseService =
   supabaseUrl && serviceRoleKey
     ? createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
     : null;
-
-export const hasServiceKey = Boolean(supabaseService);

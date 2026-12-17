@@ -1,14 +1,15 @@
-﻿"use client";
+"use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import LeadForm from "./LeadForm";
 
 type Lang = "es" | "en";
 
 type LandingProps = {
   demoHref: string;
-  initialLang?: string;
+  initialLang?: Lang;
 };
 
 const LANG_KEY = "domus_lang";
@@ -366,24 +367,28 @@ const readCookie = (name: string) => {
   return found ? decodeURIComponent(found.split("=")[1]) : null;
 };
 
-export default function Landing({ demoHref, initialLang }: LandingProps) {
-  const [lang, setLang] = useState<Lang>(isLang(initialLang) ? initialLang : "es");
+const subscribeLang = (notify: () => void) => {
+  window.addEventListener("storage", notify);
+  window.addEventListener("domus-language", notify);
+  return () => {
+    window.removeEventListener("storage", notify);
+    window.removeEventListener("domus-language", notify);
+  };
+};
 
-  useEffect(() => {
-    const stored = typeof window !== "undefined" ? window.localStorage.getItem(LANG_KEY) : null;
-    const cookieLang = readCookie(LANG_KEY);
-    const nextLang = isLang(stored) ? stored : isLang(cookieLang) ? cookieLang : null;
-    if (nextLang) {
-      setLang(nextLang);
-    }
-  }, []);
+const readLang = () => {
+  const stored = window.localStorage.getItem(LANG_KEY);
+  const cookie = readCookie(LANG_KEY);
+  return isLang(stored) ? stored : isLang(cookie) ? cookie : null;
+};
+
+export default function Landing({ demoHref, initialLang }: LandingProps) {
+  const lang = useSyncExternalStore(subscribeLang, readLang, () => null) ?? initialLang ?? "es";
 
   const updateLang = (nextLang: Lang) => {
-    setLang(nextLang);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(LANG_KEY, nextLang);
-    }
-    document.cookie = `${LANG_KEY}=${encodeURIComponent(nextLang)}; path=/; max-age=31536000`;
+    window.localStorage.setItem(LANG_KEY, nextLang);
+    document.cookie = LANG_KEY + "=" + nextLang + "; path=/; max-age=31536000";
+    window.dispatchEvent(new Event("domus-language"));
   };
 
   const t = translations[lang];
@@ -562,8 +567,11 @@ export default function Landing({ demoHref, initialLang }: LandingProps) {
           <h2 className="section-title">{t.visuals.title}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <figure className="rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 shadow-[var(--shadow-soft)]">
-              <img
+              <Image
                 src="/domus-menu.png"
+                width={1200}
+                height={2255}
+                sizes="(min-width: 1200px) 540px, (min-width: 768px) 45vw, 90vw"
                 alt={t.visuals.menuAlt}
                 className="h-auto w-full rounded-xl border border-[color:var(--line)] bg-[#f2f2f2] object-cover"
               />
@@ -572,8 +580,11 @@ export default function Landing({ demoHref, initialLang }: LandingProps) {
               </figcaption>
             </figure>
             <figure className="rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 shadow-[var(--shadow-soft)]">
-              <img
+              <Image
                 src="/domus-cocina.png"
+                width={1200}
+                height={2331}
+                sizes="(min-width: 1200px) 540px, (min-width: 768px) 45vw, 90vw"
                 alt={t.visuals.kitchenAlt}
                 className="h-auto w-full rounded-xl border border-[color:var(--line)] bg-[#f2f2f2] object-cover"
               />

@@ -455,15 +455,14 @@ export default function RestaurantPage() {
             modifiers: (item.modifiers ?? []).map((modifier) => ({
               label: modifier.label,
               type: modifier.type,
-              price: modifier.price,
             })),
           })),
         }),
       });
 
-      if (!response.ok) {
-        const { message } = await response.json();
-        throw new Error(message || "No se pudo enviar el pedido.");
+      const result = await response.json();
+      if (response.status !== 201 || !result?.orderId) {
+        throw new Error(result?.message || "No se pudo confirmar el pedido.");
       }
 
       setCart({ table: cart.table, lines: [] });

@@ -18,15 +18,6 @@ type TableSession = {
 
 type OrderItem = { quantity: number; price: number };
 
-type Order = {
-  id: string;
-  session_id: string | null;
-  status: string;
-  is_paid: boolean;
-  created_at: string;
-  order_items?: OrderItem[];
-};
-
 type SessionWithTotals = TableSession & {
   total: number;
   itemsCount: number;
@@ -57,65 +48,54 @@ export default function CashierPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadSessions = async () => {
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
     const client = supabase;
     if (!client || !restaurantId) return;
-    setLoading(true);
-    setToast(null);
-    try {
-      const { data: sessionData, error: sessionError } = await client
-        .from("table_sessions")
-        .select("id, restaurant_id, table_number, status, opened_at, closed_at")
-        .eq("restaurant_id", restaurantId)
-        .order("opened_at", { ascending: true });
-      if (sessionError) throw sessionError;
+    let disposed = false;
+    let pending = false;
+    async function loadSessions(background = false) {
+      if (!client || pending) return;
+      pending = true;
+      if (!background) setLoading(true);
+      try {
+        const { data, error } = await client
+          .from("table_sessions")
+          .select("id, restaurant_id, table_number, status, opened_at, closed_at, orders(order_items(quantity,price))")
+          .eq("restaurant_id", restaurantId)
+          .eq("status", filter)
+          .order("opened_at", { ascending: filter === "open" });
+        if (disposed) return;
+        if (error) throw error;
 
-      const sessions = (sessionData ?? []) as TableSession[];
-      if (sessions.length === 0) {
-        setSessions([]);
-        return;
+        setSessions((data ?? []).map(({ orders, ...session }) => {
+          const items: OrderItem[] = orders.flatMap(order => order.order_items);
+          return {
+            ...session,
+            total: items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0),
+            itemsCount: items.reduce((sum, item) => sum + Number(item.quantity), 0),
+            ordersCount: orders.length,
+          };
+        }));
+        setToast(null);
+      } catch {
+        if (!disposed) setToast("No se pudieron actualizar las mesas.");
+      } finally {
+        pending = false;
+        if (!disposed) setLoading(false);
       }
-      const ids = sessions.map((s) => s.id);
-      const { data: ordersData, error: ordersError } = await client
-        .from("orders")
-        .select("id, session_id, status, is_paid, created_at, order_items(quantity,price)")
-        .in("session_id", ids);
-      if (ordersError) throw ordersError;
-      const orders = (ordersData ?? []) as Order[];
-
-      const withTotals: SessionWithTotals[] = sessions.map((s) => {
-        const o = orders.filter((ord) => ord.session_id === s.id);
-        const items = o.flatMap((ord) => ord.order_items ?? []);
-        const total = items.reduce((sum, it) => sum + Number(it.price) * Number(it.quantity), 0);
-        return {
-          ...s,
-          total,
-          itemsCount: items.reduce((sum, it) => sum + Number(it.quantity), 0),
-          ordersCount: o.length,
-        };
-      });
-      setSessions(withTotals);
-    } catch (err) {
-      setToast((err as Error).message || "No se pudieron cargar las mesas.");
-    } finally {
-      setLoading(false);
     }
-  };
 
-  useEffect(() => {
-    loadSessions().catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurantId]);
-
-  useEffect(() => {
-    if (!supabase) return;
-    const id = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      loadSessions().catch(() => undefined);
-    }, 7_000);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurantId]);
+    void loadSessions();
+    const timer = filter === "open" ? window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadSessions(true);
+    }, 7_000) : undefined;
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+    };
+  }, [restaurantId, filter, refresh]);
 
   const filtered = useMemo(() => {
     return sessions
@@ -156,7 +136,7 @@ export default function CashierPage() {
                 </button>
               </div>
 
-              <button className="btn btn-primary" onClick={() => loadSessions().catch(() => undefined)} disabled={loading}>
+              <button className="btn btn-primary" onClick={() => setRefresh(value => value + 1)} disabled={loading}>
                 {loading ? "Actualizando..." : "Actualizar"}
               </button>
               {toast ? <div className="toast error">{toast}</div> : null}
