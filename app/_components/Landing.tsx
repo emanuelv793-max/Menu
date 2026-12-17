@@ -14,350 +14,9 @@ type LandingProps = {
 
 const LANG_KEY = "domus_lang";
 
-const translations = {
-  es: {
-    nav: {
-      ariaLabel: "Secciones principales",
-      how: "Cómo funciona",
-      include: "Qué incluye",
-      pricing: "Precios",
-      faq: "FAQ",
-    },
-    hero: {
-      badge: "Piloto gratis 15 días",
-      title: "Pedidos desde mesa, directo a cocina.",
-      subtitle:
-        "Convierte tu QR en un sistema de pedidos que reduce esperas y errores en sala, sin tablets ni apps.",
-      chips: ["Sin tarjeta", "Instalación incluida", "Cancelación fácil"],
-      ctaPrimary: "Activar piloto gratis 15 días",
-      ctaSecondary: "Ver demo (30 segundos)",
-    },
-    heroCard: {
-      badge: "Domus",
-      title: "Control total sin fricción",
-      copy: "Un panel para cocina y sala con estados claros, extras y métricas para saber qué funciona.",
-      pills: [
-        "Tiempo real: pedidos al instante",
-        "Ticket medio más alto con extras visibles",
-        "Menos errores al tomar pedidos",
-      ],
-    },
-    problem: {
-      title:
-        "En hora punta, el cuello de botella no es la cocina: es la toma de pedidos.",
-      bullets: [
-        "Esperas para pedir = menos rotación",
-        "Errores al transmitir pedidos = devoluciones y estrés",
-        "Extras olvidados = dinero perdido",
-      ],
-    },
-    solution: {
-      title: "La solución con Domus",
-      cards: [
-        {
-          title: "Más rotación en horas pico",
-          copy: "Los clientes piden sin esperar al camarero.",
-        },
-        {
-          title: "Menos errores en cocina",
-          copy: "Pedido claro por mesa con extras y opciones ‘sin’.",
-        },
-        {
-          title: "Mayor ticket medio",
-          copy: "Extras visibles y sugerencias sin presionar al equipo.",
-        },
-      ],
-    },
-    forWho: {
-      title: "¿Para quién es Domus?",
-      subtitle:
-        "Especialmente útil para restaurantes con alto volumen o picos de servicio.",
-      bullets: [
-        "Bares y restaurantes con terraza",
-        "Hamburgueserías, pizzerías y gastrobares",
-        "Locales con picos fuertes en horas punta",
-      ],
-    },
-    howItWorks: {
-      title: "Cómo funciona",
-      steps: [
-        "Escanean el QR y eligen platos.",
-        "Confirman el pedido (mesa, extras/sin).",
-        "Cocina recibe el ticket al instante y actualiza el estado.",
-      ],
-    },
-    visuals: {
-      title: "Así se ve Domus en el día a día",
-      menuAlt: "Captura menú (móvil)",
-      kitchenAlt: "Panel de cocina",
-      menuCaption: "El cliente pide desde su móvil",
-      kitchenCaption: "Cocina recibe pedidos en tiempo real",
-    },
-    includes: {
-      title: "Qué incluye",
-      items: [
-        "Menú QR + enlace web",
-        "Pedidos por mesa con carrito",
-        "Panel de cocina en tiempo real",
-        "Extras y opciones ‘sin’ por producto",
-        "Caja y métricas básicas",
-        "Exportación CSV",
-        "Instalación guiada incluida",
-      ],
-    },
-    pricing: {
-      title: "Precios",
-      badge: "Piloto gratis 15 días (sin tarjeta)",
-      featuredLabel: "Plan destacado",
-      featuredName: "Domus Pro — 39 €/mes",
-      featuredCopy: "Todo incluido: menú + pedidos + cocina + caja",
-      anchorLabel: "Plan ancla",
-      anchorName: "Domus Menu — 15 €/mes",
-      anchorCopy: "Solo menú QR (sin pedidos)",
-      ctaPrimary: "Activar piloto gratis 15 días",
-      ctaSecondary: "Ver demo",
-      pdf: "Descargar PDF",
-      note:
-        "Domus funciona de forma independiente. No sustituye tu TPV actual y no requiere integraciones para empezar.",
-    },
-    faq: {
-      title: "FAQ",
-      items: [
-        {
-          q: "¿Necesito WiFi?",
-          a: "Recomendado, pero el cliente puede usar datos.",
-        },
-        {
-          q: "¿Se integra con POS?",
-          a: "Por ahora funciona independiente; integraciones bajo demanda.",
-        },
-        {
-          q: "¿Cuánto tarda en estar listo?",
-          a: "Rápido si ya tienes la carta.",
-        },
-        {
-          q: "¿Puedo cambiar productos y precios?",
-          a: "Sí, desde el panel.",
-        },
-        {
-          q: "¿Qué pasa si no me convence?",
-          a: "Cancelas antes del día 15.",
-        },
-      ],
-    },
-    cta: {
-      title: "Pruébalo 15 días y decide con datos.",
-      subtitle: "Menos esperas. Menos errores. Mejor servicio.",
-      bullets: [
-        "Respuesta rápida en WhatsApp.",
-        "Setup guiado y acompañamiento.",
-        "Cancelación fácil antes del día 15.",
-      ],
-    },
-    leadForm: {
-      labels: {
-        name: "Nombre",
-        restaurant: "Restaurante",
-        city: "Ciudad",
-        whatsapp: "WhatsApp",
-        tables: "Nº de mesas (aprox.)",
-      },
-      placeholders: {
-        name: "Tu nombre",
-        restaurant: "Nombre del restaurante",
-        city: "Ciudad",
-        whatsapp: "+34 600 000 000",
-        tables: "Ej. 18",
-      },
-      submit: "Activar piloto gratis 15 días",
-      helper: "Al enviar se abrirá WhatsApp con el mensaje pre-rellenado.",
-      message: (state: {
-        name: string;
-        restaurant: string;
-        city: string;
-        whatsapp: string;
-        tables: string;
-      }) =>
-        `Hola, soy ${state.name}. Restaurante: ${state.restaurant} (Ciudad: ${state.city}). Mesas: ${state.tables}. Quiero activar el piloto gratis 15 días de Domus.`,
-    },
-    toggle: {
-      label: "Idioma",
-      es: "ES",
-      en: "EN",
-    },
-  },
-  en: {
-    nav: {
-      ariaLabel: "Main sections",
-      how: "How it works",
-      include: "What's included",
-      pricing: "Pricing",
-      faq: "FAQ",
-    },
-    hero: {
-      badge: "15-day free pilot",
-      title: "Orders from table, straight to the kitchen.",
-      subtitle:
-        "Turn your QR into an ordering system that reduces waits and errors on the floor, without tablets or apps.",
-      chips: ["No card", "Setup included", "Easy cancellation"],
-      ctaPrimary: "Activate 15-day free pilot",
-      ctaSecondary: "View demo (30 seconds)",
-    },
-    heroCard: {
-      badge: "Domus",
-      title: "Frictionless control",
-      copy: "A kitchen + floor dashboard with clear statuses, extras, and metrics to see what works.",
-      pills: [
-        "Real time: orders instantly",
-        "Higher average ticket with visible extras",
-        "Fewer mistakes when taking orders",
-      ],
-    },
-    problem: {
-      title:
-        "At peak hours, the bottleneck isn’t the kitchen: it’s taking orders.",
-      bullets: [
-        "Waiting to order = lower turnover",
-        "Order mistakes = refunds and stress",
-        "Forgotten extras = lost revenue",
-      ],
-    },
-    solution: {
-      title: "The Domus solution",
-      cards: [
-        {
-          title: "More turnover at peak times",
-          copy: "Guests order without waiting for the server.",
-        },
-        {
-          title: "Fewer errors in the kitchen",
-          copy: "Clear per-table tickets with extras and ‘no’ options.",
-        },
-        {
-          title: "Higher average ticket",
-          copy: "Visible extras and suggestions without pressuring the team.",
-        },
-      ],
-    },
-    forWho: {
-      title: "Who is Domus for?",
-      subtitle: "Especially useful for restaurants with high volume or peak periods.",
-      bullets: [
-        "Bars and restaurants with terrace seating",
-        "Burger joints, pizzerias, and gastrobars",
-        "Venues with strong peak-hour demand",
-      ],
-    },
-    howItWorks: {
-      title: "How it works",
-      steps: [
-        "They scan the QR and choose dishes.",
-        "They confirm the order (table, extras/no).",
-        "The kitchen receives the ticket instantly and updates the status.",
-      ],
-    },
-    visuals: {
-      title: "Domus in action",
-      menuAlt: "Menu capture (mobile)",
-      kitchenAlt: "Kitchen panel",
-      menuCaption: "Guests order from their phone",
-      kitchenCaption: "Kitchen receives orders in real time",
-    },
-    includes: {
-      title: "What's included",
-      items: [
-        "QR menu + web link",
-        "Table ordering with cart",
-        "Real-time kitchen dashboard",
-        "Extras and ‘no’ options per item",
-        "Cashier and basic metrics",
-        "CSV export",
-        "Guided installation included",
-      ],
-    },
-    pricing: {
-      title: "Pricing",
-      badge: "15-day free pilot (no card)",
-      featuredLabel: "Featured plan",
-      featuredName: "Domus Pro — €39 / month",
-      featuredCopy: "All-in: menu + ordering + kitchen + cashier",
-      anchorLabel: "Anchor plan",
-      anchorName: "Domus Menu — €15 / month",
-      anchorCopy: "QR menu only (no ordering)",
-      ctaPrimary: "Activate 15-day free pilot",
-      ctaSecondary: "View demo",
-      pdf: "Download PDF",
-      note:
-        "Domus runs independently. It doesn’t replace your POS and doesn’t require integrations to start.",
-    },
-    faq: {
-      title: "FAQ",
-      items: [
-        {
-          q: "Do I need WiFi?",
-          a: "Recommended, but guests can use mobile data.",
-        },
-        {
-          q: "Does it integrate with POS?",
-          a: "For now it works independently; integrations on request.",
-        },
-        {
-          q: "How long until it’s ready?",
-          a: "Fast if you already have the menu.",
-        },
-        {
-          q: "Can I change products and prices?",
-          a: "Yes, from the dashboard.",
-        },
-        {
-          q: "What if I’m not convinced?",
-          a: "Cancel before day 15.",
-        },
-      ],
-    },
-    cta: {
-      title: "Try it for 15 days and decide with data.",
-      subtitle: "Less waiting. Fewer errors. Better service.",
-      bullets: [
-        "Fast WhatsApp response.",
-        "Guided setup and onboarding.",
-        "Easy cancellation before day 15.",
-      ],
-    },
-    leadForm: {
-      labels: {
-        name: "Name",
-        restaurant: "Restaurant",
-        city: "City",
-        whatsapp: "WhatsApp",
-        tables: "Tables (approx.)",
-      },
-      placeholders: {
-        name: "Your name",
-        restaurant: "Restaurant name",
-        city: "City",
-        whatsapp: "+34 600 000 000",
-        tables: "e.g. 18",
-      },
-      submit: "Activate 15-day free pilot",
-      helper: "Submitting will open WhatsApp with a pre-filled message.",
-      message: (state: {
-        name: string;
-        restaurant: string;
-        city: string;
-        whatsapp: string;
-        tables: string;
-      }) =>
-        `Hi, I'm ${state.name}. Restaurant: ${state.restaurant} (City: ${state.city}). Tables: ${state.tables}. I want to activate the 15-day free pilot of Domus.`,
-    },
-    toggle: {
-      label: "Language",
-      es: "ES",
-      en: "EN",
-    },
-  },
-} as const;
-
+import { ArrowRight, ArrowUpRight, Check, ChefHat, QrCode, ReceiptText } from "lucide-react";
+import Brand from "./Brand";
+import { translations } from "./copy";
 const isLang = (value?: string | null): value is Lang => value === "es" || value === "en";
 
 const readCookie = (name: string) => {
@@ -393,301 +52,173 @@ export default function Landing({ demoHref, initialLang }: LandingProps) {
 
   const t = translations[lang];
 
+  const es = lang === "es";
+  const demo = "/demo";
   return (
-    <div className="page" lang={lang}>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <img
-              className="brand-logo"
-              src="/brand/domus-logo-horizontal.svg"
-              alt="Domus"
-            />
-            <img
-              className="brand-icon brand-icon-default"
-              src="/brand/domus-icon.svg"
-              alt="Domus"
-            />
-            <img
-              className="brand-icon brand-icon-dark"
-              src="/brand/domus-icon-dark.svg"
-              alt="Domus"
-            />
-            <img
-              className="brand-icon brand-icon-light"
-              src="/brand/domus-icon-light.svg"
-              alt="Domus"
-            />
-          </div>
-          <div className="topbar-actions">
-            <nav className="topbar-nav" aria-label={t.nav.ariaLabel}>
-              <a className="nav-link" href="#como-funciona">
-                {t.nav.how}
-              </a>
-              <a className="nav-link" href="#que-incluye">
-                {t.nav.include}
-              </a>
-              <a className="nav-link" href="#precios">
-                {t.nav.pricing}
-              </a>
-              <a className="nav-link" href="#faq">
-                {t.nav.faq}
-              </a>
-            </nav>
-            <div className="lang-toggle" role="group" aria-label={t.toggle.label}>
-              <button
-                type="button"
-                className={`lang-button${lang === "es" ? " active" : ""}`}
-                onClick={() => updateLang("es")}
-              >
-                {t.toggle.es}
-              </button>
-              <button
-                type="button"
-                className={`lang-button${lang === "en" ? " active" : ""}`}
-                onClick={() => updateLang("en")}
-              >
-                {t.toggle.en}
-              </button>
-            </div>
-          </div>
-        </div>
+    <div className="home" lang={lang}>
+      <header className="wrap">
+        <Brand />
+        <nav>
+          <a href="#como">{t.nav.how}</a>
+          <a href="#precios">{t.nav.pricing}</a>
+          <a href="#faq">{es ? "Preguntas" : "FAQ"}</a>
+        </nav>
+        <button aria-label={es ? "English" : "Español"} onClick={() => updateLang(es ? "en" : "es")}>
+          {es ? "EN" : "ES"}
+        </button>
+        <Link className="btn btn-outline" href="/login">
+          {es ? "Acceder" : "Log in"}
+          <ArrowUpRight size={17} />
+        </Link>
       </header>
-
-      <main className="container">
-        <section className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] items-center">
-          <div className="grid gap-6">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-[color:var(--line)] bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--muted)]">
-              {t.hero.badge}
+      <main>
+        <section className="intro wrap" data-enter>
+          <div>
+            <small>{es ? "Carta QR para restaurantes" : "QR menus for restaurants"}</small>
+            <h1>
+              {es ? "De la mesa" : "From table"}
+              <br />
+              <em>{es ? "a la cocina." : "to kitchen."}</em>
+            </h1>
+            <p>
+              {es
+                ? "Tus clientes escanean el QR, eligen sus platos y envían el pedido. Tu equipo lo recibe al instante con la mesa y cada detalle."
+                : "Guests scan the QR code, choose their dishes and order. The kitchen sees the table number and every request as it comes in."}
+            </p>
+            <div className="tools">
+              <Link className="btn btn-primary" href={demo}>
+                {es ? "Probar la demo" : "Try the demo"}
+                <ArrowRight size={19} />
+              </Link>
+              <a className="btn btn-outline" href="#piloto">
+                {es ? "Empezar gratis" : "Start free"}
+              </a>
             </div>
-            <div className="grid gap-3">
-              <h1 className="hero-title">{t.hero.title}</h1>
-              <p className="hero-copy text-lg">{t.hero.subtitle}</p>
+            <div className="trial">
+              <Check size={17} />
+              {es ? "15 días gratis · Sin tarjeta" : "15 days free · No card needed"}
             </div>
-            <div className="flex flex-wrap gap-2">
-              {t.hero.chips.map((chip) => (
-                <span key={chip} className="chip">
-                  {chip}
-                </span>
+          </div>
+          <div className="showcase">
+            <Image priority src="/sample/table.webp" fill sizes="(max-width: 760px) 100vw, 50vw" alt="" />
+            <Link className="phone" href={demo}>
+              <div className="notch" />
+              <div className="row">
+                <b>Oliva</b>
+                <span>{es ? "Mesa" : "Table"} 08</span>
+              </div>
+              <Image src="/sample/pizza.webp" alt="" width={300} height={180} />
+              <strong>Pizza della casa</strong>
+              <p>Mozzarella, {es ? "tomate asado y pepperoni" : "roast tomatoes and pepperoni"}</p>
+              <div className="row">
+                <b>14,50 €</b>
+                <span>−　1　+</span>
+              </div>
+              <div className="btn btn-primary">
+                {es ? "Ver carta" : "View menu"}
+                <ArrowRight size={16} />
+              </div>
+            </Link>
+            <Link className="ping" href="/demo?view=kitchen">
+              <ChefHat />
+              <div>
+                <b>{es ? "Nuevo pedido" : "New order"}</b>
+                <span>{es ? "Mesa 08 · Cocina" : "Table 08 · Kitchen"}</span>
+              </div>
+              <Check size={17} />
+            </Link>
+          </div>
+        </section>
+        <section id="como" className="band">
+          <div className="wrap">
+            <h2>{es ? "Un pedido, tres pasos." : "One order, three steps."}</h2>
+            <div className="steps">
+              {[QrCode, ChefHat, ReceiptText].map((Icon, i) => (
+                <div key={i}>
+                  <Icon size={34} strokeWidth={1.5} />
+                  <h3>
+                    {
+                      (es
+                        ? ["Escanear la carta", "Preparar los platos", "Cerrar la mesa"]
+                        : ["Scan the menu", "Prepare the dishes", "Settle the bill"])[i]
+                    }
+                  </h3>
+                  <p>
+                    {
+                      (es
+                        ? [
+                            "Cada QR identifica la mesa. El cliente elige los extras y deja sus notas desde el móvil.",
+                            "Cocina recibe las comandas en orden y marca cada una cuando está lista para servir.",
+                            "Caja reúne los pedidos y permite dividir la cuenta. Puedes exportar las ventas a CSV.",
+                          ]
+                        : [
+                            "Each code identifies the table. Guests choose extras and leave notes on their phones.",
+                            "Orders reach the kitchen in sequence. Staff mark each one ready for service.",
+                            "See all orders at checkout, split the bill and export sales to CSV.",
+                          ])[i]
+                    }
+                  </p>
+                </div>
               ))}
             </div>
-            <div className="flex flex-wrap gap-3">
-              <a className="btn btn-primary" href="#piloto">
-                {t.hero.ctaPrimary}
-              </a>
-              <Link className="btn btn-outline" href={demoHref}>
-                {t.hero.ctaSecondary}
-              </Link>
-            </div>
-          </div>
-          <div className="hero-card">
-            <div className="grid gap-4">
-              <div>
-                <p className="badge badge-new" style={{ marginBottom: 8 }}>
-                  {t.heroCard.badge}
-                </p>
-                <h2 className="section-title" style={{ marginTop: 0 }}>
-                  {t.heroCard.title}
-                </h2>
-                <p className="hero-copy">{t.heroCard.copy}</p>
-              </div>
-              <div className="grid gap-3">
-                {t.heroCard.pills.map((pill) => (
-                  <div key={pill} className="pill">
-                    {pill}
-                  </div>
-                ))}
-              </div>
-            </div>
+            <Link className="btn" href="/demo?view=kitchen">
+              {es ? "Probar cocina" : "Try the kitchen"}
+              <ArrowRight size={18} />
+            </Link>
           </div>
         </section>
-
-        <section className="mt-16 grid gap-6" id="problema">
-          <h2 className="section-title">{t.problem.title}</h2>
-          <ul className="grid gap-3 text-[color:var(--muted)] text-base">
-            {t.problem.bullets.map((bullet) => (
-              <li key={bullet}>{bullet}</li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="mt-16 grid gap-6">
-          <h2 className="section-title">{t.solution.title}</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {t.solution.cards.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-[color:var(--line)] bg-white/80 p-5 shadow-[var(--shadow-soft)]"
-              >
-                <h3 className="font-semibold text-base">{item.title}</h3>
-                <p className="text-sm text-[color:var(--muted)]">{item.copy}</p>
-              </div>
-            ))}
+        <section className="wrap split" id="precios">
+          <div>
+            <small>{t.nav.pricing}</small>
+            <h2>{es ? "Elige tu plan" : "Choose a plan"}</h2>
+            <p>{t.pricing.note}</p>
+            <a href="/domus_hoja_comercial.pdf" download>
+              {t.pricing.pdf} ↓
+            </a>
           </div>
-        </section>
-
-        <section className="mt-14 grid gap-4 rounded-2xl border border-[color:var(--line)] bg-white/70 p-5 shadow-[var(--shadow-soft)]">
-          <div className="grid gap-1">
-            <h2 className="section-title">{t.forWho.title}</h2>
-            <p className="text-sm text-[color:var(--muted)]">{t.forWho.subtitle}</p>
-          </div>
-          <div className="grid gap-3 md:grid-cols-3">
-            {t.forWho.bullets.map((item) => (
-              <div
-                key={item}
-                className="flex items-start gap-2 rounded-2xl border border-[color:var(--line)] bg-white/80 p-4 shadow-[var(--shadow-soft)]"
-              >
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[color:var(--accent)] text-xs font-bold text-white">
-                  ✓
-                </span>
-                <span className="text-sm font-semibold">{item}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-16 grid gap-6" id="como-funciona">
-          <h2 className="section-title">{t.howItWorks.title}</h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            {t.howItWorks.steps.map((step, index) => (
-              <div
-                key={step}
-                className="rounded-2xl border border-[color:var(--line)] bg-white/70 p-5 shadow-[var(--shadow-soft)]"
-              >
-                <div className="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[color:var(--accent)] text-white text-base font-bold">
-                  {index + 1}
+          <div>
+            {["Menu", "Pro"].map((name, i) => (
+              <div className="plan" key={name}>
+                <div className="row">
+                  <h3>Domus {name}</h3>
+                  <b>
+                    {i ? 39 : 15} €/{es ? "mes" : "mo"}
+                  </b>
                 </div>
-                <p className="text-sm text-[color:var(--muted)]">{step}</p>
+                <p>{i ? t.pricing.featuredCopy : t.pricing.anchorCopy}</p>
               </div>
             ))}
+            <a className="btn btn-primary" href="#piloto">
+              {t.pricing.ctaPrimary}
+            </a>
           </div>
         </section>
-
-        <section className="mt-16 grid gap-6">
-          <h2 className="section-title">{t.visuals.title}</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <figure className="rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 shadow-[var(--shadow-soft)]">
-              <Image
-                src="/domus-menu.png"
-                width={1200}
-                height={2255}
-                sizes="(min-width: 1200px) 540px, (min-width: 768px) 45vw, 90vw"
-                alt={t.visuals.menuAlt}
-                className="h-auto w-full rounded-xl border border-[color:var(--line)] bg-[#f2f2f2] object-cover"
-              />
-              <figcaption className="mt-3 text-sm text-[color:var(--muted)]">
-                {t.visuals.menuCaption}
-              </figcaption>
-            </figure>
-            <figure className="rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 shadow-[var(--shadow-soft)]">
-              <Image
-                src="/domus-cocina.png"
-                width={1200}
-                height={2331}
-                sizes="(min-width: 1200px) 540px, (min-width: 768px) 45vw, 90vw"
-                alt={t.visuals.kitchenAlt}
-                className="h-auto w-full rounded-xl border border-[color:var(--line)] bg-[#f2f2f2] object-cover"
-              />
-              <figcaption className="mt-3 text-sm text-[color:var(--muted)]">
-                {t.visuals.kitchenCaption}
-              </figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <section className="mt-16 grid gap-6" id="que-incluye">
-          <h2 className="section-title">{t.includes.title}</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {t.includes.items.map((item) => (
-              <div
-                key={item}
-                className="rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 shadow-[var(--shadow-soft)]"
-              >
-                <span className="text-sm font-semibold">{item}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-16 grid gap-6" id="precios">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="section-title">{t.pricing.title}</h2>
-            <span className="badge badge-new">{t.pricing.badge}</span>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-[color:var(--line)] bg-white/80 p-6 shadow-[var(--shadow-soft)]">
-              <p className="text-sm font-semibold text-[color:var(--muted)]">
-                {t.pricing.featuredLabel}
-              </p>
-              <h3 className="text-xl font-semibold">{t.pricing.featuredName}</h3>
-              <p className="text-sm text-[color:var(--muted)]">{t.pricing.featuredCopy}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <a className="btn btn-primary" href="#piloto">
-                  {t.pricing.ctaPrimary}
-                </a>
-                <Link className="btn btn-outline" href={demoHref}>
-                  {t.pricing.ctaSecondary}
-                </Link>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[color:var(--line)] bg-white/60 p-6 shadow-[var(--shadow-soft)]">
-              <p className="text-sm font-semibold text-[color:var(--muted)]">
-                {t.pricing.anchorLabel}
-              </p>
-              <h3 className="text-xl font-semibold">{t.pricing.anchorName}</h3>
-              <p className="text-sm text-[color:var(--muted)]">{t.pricing.anchorCopy}</p>
-              <div className="mt-4">
-                <a
-                  className="nav-link inline-flex"
-                  href="/domus_hoja_comercial.pdf"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {t.pricing.pdf}
-                </a>
-              </div>
-            </div>
-          </div>
-          <div className="mt-4 rounded-2xl border border-[color:var(--line)] bg-white/60 p-4 text-sm text-[color:var(--muted)]">
-            {t.pricing.note}
-          </div>
-        </section>
-
-        <section className="mt-16 grid gap-6" id="faq">
-          <h2 className="section-title">{t.faq.title}</h2>
-          <div className="grid gap-3">
+        <section id="faq" className="wrap split">
+          <h2>{es ? "Preguntas frecuentes" : "Common questions"}</h2>
+          <div>
             {t.faq.items.map((item) => (
-              <details
-                key={item.q}
-                className="rounded-2xl border border-[color:var(--line)] bg-white/70 p-4 shadow-[var(--shadow-soft)]"
-              >
-                <summary className="cursor-pointer text-sm font-semibold">
-                  {item.q}
-                </summary>
-                <p className="mt-2 text-sm text-[color:var(--muted)]">{item.a}</p>
+              <details key={item.q}>
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
               </details>
             ))}
           </div>
         </section>
-
-        <section
-          className="mt-16 grid gap-8 rounded-3xl border border-[color:var(--line)] bg-white/80 p-6 shadow-[var(--shadow-soft)] md:grid-cols-[1.1fr_0.9fr] items-start"
-          id="piloto"
-        >
-          <div className="grid gap-4">
-            <h2 className="section-title" style={{ marginTop: 0 }}>
-              {t.cta.title}
-            </h2>
-            <p className="text-[color:var(--muted)]">{t.cta.subtitle}</p>
-            <div className="grid gap-2 text-sm text-[color:var(--muted)]">
-              {t.cta.bullets.map((bullet) => (
-                <span key={bullet}>{bullet}</span>
-              ))}
-            </div>
+        <section className="wrap split" id="piloto">
+          <div>
+            <small>Domus Pro</small>
+            <h2>{es ? "Pruébalo 15 días en tu restaurante." : "Try it for 15 days at your restaurant."}</h2>
+            <p>{t.pricing.badge}</p>
           </div>
           <LeadForm copy={t.leadForm} />
         </section>
       </main>
+      <footer className="wrap">
+        <Brand />
+        <Link href={process.env.NEXT_PUBLIC_SUPABASE_URL ? demoHref : demo}>
+          {es ? "Ver carta del local" : "Restaurant menu"} ↗
+        </Link>
+      </footer>
     </div>
   );
 }

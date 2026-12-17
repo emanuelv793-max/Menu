@@ -1,0 +1,111 @@
+"use client";
+import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import Menu from "../_menu/Menu";
+import Kitchen, { type Ticket } from "../admin/_components/Kitchen";
+import type { Product } from "../_menu/catalog";
+
+const restaurant = { id: "sample", name: "Trattoria Oliva", slug: "sample", logo_url: null };
+const products: Product[] = [
+  ["pizza", "Pizza della casa", "Mozzarella, tomate asado y pepperoni", 14.5, "Pizzas"],
+  ["pasta", "Farfalle al pesto", "Albahaca, parmesano y tomates cherry", 12, "Pasta"],
+  ["salad", "Ensalada de la huerta", "Aguacate, rábanos, col lombarda y garbanzos", 9.5, "Entrantes"],
+  ["burger", "Hamburguesa Oliva", "Doble carne, cheddar, tomate y pepinillos", 15, "Principales"],
+  ["table", "Pollo a la brasa", "Pechuga marinada, hierbas frescas y ensalada", 16.5, "Principales"],
+  ["cake", "Tarta de chocolate", "Bizcocho de cacao y crema de chocolate negro", 6, "Postres"],
+].map(([id, name, description, price, category]) => ({
+  id: String(id),
+  restaurant_id: "sample",
+  name: String(name),
+  description: String(description),
+  price: Number(price),
+  category: String(category),
+  image_url: "/sample/" + id + ".webp",
+  extras: id === "cake" ? ["Nata"] : [{ label: "Parmesano", price: 1.5 }],
+  excludes: id === "pizza" ? ["Pepperoni"] : id === "burger" ? ["Pepinillos", "Tomate"] : [],
+}));
+
+function initial(): Ticket[] {
+  return products.slice(0, 4).map((p, i) => ({
+    id: p.id,
+    table_number: ["4", "9", "2", "6"][i],
+    status: i === 0 ? "listo" : i === 1 ? "preparando" : "enviado",
+    total: p.price * ((i % 2) + 1),
+    created_at: new Date(Date.now() - [18, 12, 6, 2][i] * 60000).toISOString(),
+    order_items: [
+      {
+        id: p.id,
+        quantity: (i % 2) + 1,
+        products: { name: p.name },
+        note: i === 1 ? "Salsa aparte" : "",
+        order_item_modifiers: i === 3 ? [{ type: "remove", label: "Tomate" }] : [],
+      },
+    ],
+  }));
+}
+// Use the browser clock and saved cart only after hydration.
+const subscribe = () => () => {};
+export default function Demo({ kitchen }: { kitchen: boolean }) {
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  return ready ? <Simulation kitchen={kitchen} /> : <main className="notice">Cargando la demo…</main>;
+}
+
+function Simulation({ kitchen }: { kitchen: boolean }) {
+  const [board, view] = useState(kitchen);
+  const [orders, change] = useState(initial);
+  const [sync, setSync] = useState(Date.now);
+  return (
+    <div className="demo">
+      <nav className="demo-nav">
+        <Link href="/">← Domus</Link>
+        <span>Demo · Sin pedidos reales</span>
+        <button aria-pressed={!board} onClick={() => view(false)}>
+          Carta
+        </button>
+        <button aria-pressed={board} onClick={() => view(true)}>
+          Cocina
+        </button>
+      </nav>
+      {board ? (
+        <Kitchen
+          orders={orders}
+          sync={sync}
+          update={async (o, status) => {
+            change((prev) =>
+              prev.map((t) => (t.id === o.id ? { ...t, status, served_at: new Date().toISOString() } : t)),
+            );
+            setSync(Date.now());
+          }}
+        />
+      ) : (
+        <Menu
+          storageKey="__demo_oliva"
+          table=""
+          restaurant={restaurant}
+          products={products}
+          simulate={(lines, table) => {
+            const now = new Date();
+            change((prev) => [
+              ...prev,
+              {
+                id: String(+now),
+                table_number: table,
+                status: "enviado",
+                created_at: now.toISOString(),
+                total: lines.reduce((s, l) => s + l.subtotal, 0),
+                order_items: lines.map((l) => ({
+                  id: l.id,
+                  quantity: l.qty,
+                  products: { name: l.name },
+                  note: l.note,
+                  order_item_modifiers: l.modifiers,
+                })),
+              },
+            ]);
+            setSync(+now);
+          }}
+        />
+      )}
+    </div>
+  );
+}

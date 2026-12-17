@@ -1,11 +1,10 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import AdminShell from "@/app/admin/_components/AdminShell";
+import { useRestaurant } from "@/app/admin/_components/Restaurant";
 import { supabase } from "@/lib/supabaseClient";
 
-type Restaurant = { id: string; name: string; slug: string };
 type Session = {
   id: string;
   restaurant_id: string;
@@ -68,9 +67,10 @@ const currency = (n: number) =>
 export default function CashierTablePage() {
   const params = useParams<{ table: string }>();
   const tableNumber = decodeURIComponent(params?.table ?? "");
+  const sessionId = useSearchParams().get("session");
   const router = useRouter();
 
-  const [restaurantId, setRestaurantId] = useState<string>("");
+  const { id: restaurantId } = useRestaurant();
   const [session, setSession] = useState<Session | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -82,25 +82,6 @@ export default function CashierTablePage() {
   const [amount, setAmount] = useState<string>("0");
   const [splitParts, setSplitParts] = useState<string>("2");
   const [selectedItems, setSelectedItems] = useState<Record<string, boolean>>({});
-  const [userId, setUserId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const client = supabase;
-    if (!client) return;
-    client.auth.getSession().then(({ data }) => setUserId(data.session?.user?.id ?? null));
-  }, []);
-
-  useEffect(() => {
-    const client = supabase;
-    if (!client) return;
-    const loadRestaurants = async () => {
-      const { data } = await client.from("restaurants").select("id,name,slug").order("name");
-      const list = (data ?? []) as Restaurant[];
-      if (!restaurantId && list.length > 0) setRestaurantId(list[0].id);
-    };
-    loadRestaurants().catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const loadSession = async () => {
     const client = supabase;
@@ -113,22 +94,20 @@ export default function CashierTablePage() {
         .select("id, restaurant_id, table_number, status, opened_at, closed_at")
         .eq("restaurant_id", restaurantId)
         .eq("table_number", tableNumber)
-        .eq("status", "open")
+        .eq(sessionId ? "id" : "status", sessionId || "open")
         .maybeSingle();
       if (sessError) throw sessError;
       if (!sessData) {
         setSession(null);
         setOrders([]);
-        setToast("No hay sesión abierta para esta mesa.");
+        setToast("No se encontró la cuenta de esta mesa.");
         return;
       }
       const session = sessData as Session;
       setSession(session);
       const { data: ordersData, error: ordersError } = await client
         .from("orders")
-        .select(
-          "id, status, is_paid, created_at, order_items(id, quantity, price, note, products(name))"
-        )
+        .select("id, status, is_paid, created_at, order_items(id, quantity, price, note, products(name))")
         .eq("session_id", session.id)
         .order("created_at");
       if (ordersError) throw ordersError;
@@ -189,7 +168,7 @@ export default function CashierTablePage() {
   useEffect(() => {
     loadSession().catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurantId, tableNumber]);
+  }, [restaurantId, tableNumber, sessionId]);
 
   const total = useMemo(() => {
     return orders
@@ -197,12 +176,12 @@ export default function CashierTablePage() {
       .reduce((sum, it) => sum + Number(it.price) * Number(it.quantity), 0);
   }, [orders]);
 
-  const paidTotal = useMemo(
-    () => payments.reduce((sum, p) => sum + Number(p.amount_total), 0),
-    [payments]
-  );
+  const paidTotal = useMemo(() => payments.reduce((sum, p) => sum + Number(p.amount_total), 0), [payments]);
 
-  const remaining = useMemo(() => Math.max(0, total - paidTotal), [total, paidTotal]);
+  const remaining = useMemo(
+    () => Math.max(0, Math.round((total - paidTotal) * 100) / 100),
+    [total, paidTotal],
+  );
 
   const printTicket = () => {
     window.print();
@@ -214,49 +193,24 @@ export default function CashierTablePage() {
     setPaying(true);
     setToast(null);
     try {
-      const amountNumber = Number(String(amount).replace(",", "."));
-      if (!Number.isFinite(amountNumber) || amountNumber <= 0) {
-        throw new Error("Monto inválido.");
+      const raw = amount.trim().replace(",", ".");
+      const value = Number(raw);
+      if (!/^\d+(\.\d{1,2})?$/.test(raw) || value <= 0 || value > remaining) {
+        throw Error("Introduce un importe válido que no supere el saldo pendiente.");
       }
-      if (amountNumber > remaining + 0.01) {
-        throw new Error("El monto supera lo pendiente.");
-      }
-      const { error: payError } = await client.from("payments").insert([
-        {
-          restaurant_id: session.restaurant_id,
-          session_id: session.id,
-          method,
-          amount_total: amountNumber,
-          created_by: userId,
-        },
-      ]);
-      if (payError) throw payError;
-
-      const newPaidTotal = paidTotal + amountNumber;
-      if (newPaidTotal >= total - 0.01) {
-        const { error: sessUpdateError } = await client
-          .from("table_sessions")
-          .update({
-            status: "closed",
-            closed_at: new Date().toISOString(),
-            closed_by: userId,
-          })
-          .eq("id", session.id);
-        if (sessUpdateError) throw sessUpdateError;
-
-        const { error: ordersUpdateError } = await client
-          .from("orders")
-          .update({ is_paid: true })
-          .eq("session_id", session.id);
-        if (ordersUpdateError) throw ordersUpdateError;
-      }
-
-      setToast(newPaidTotal >= total - 0.01 ? "Pago registrado y mesa cerrada." : "Pago parcial registrado.");
+      const { data: closed, error } = await client.rpc("record_payment_v2", {
+        p_session: session.id,
+        p_restaurant: restaurantId,
+        p_method: method,
+        p_amount: value,
+        p_expected: remaining,
+      });
+      if (error || typeof closed !== "boolean")
+        throw Error("No se pudo confirmar el cobro. Recarga la cuenta antes de repetirlo.");
       setShowPay(false);
-      await loadSession();
-      if (newPaidTotal >= total - 0.01) {
-        router.push("/admin/cashier");
-      }
+      setSelectedItems({});
+      if (closed) router.push("/admin/cashier");
+      else await loadSession();
     } catch (err) {
       setToast((err as Error).message || "No se pudo registrar el pago.");
     } finally {
@@ -265,15 +219,18 @@ export default function CashierTablePage() {
   };
 
   return (
-    <AdminShell>
+    <>
       <main className="container">
         <section className="hero" style={{ alignItems: "start" }}>
           <div className="hero-card">
             <h1 className="hero-title">Mesa {tableNumber}</h1>
             <p className="hero-copy">Detalle de la cuenta y cobro.</p>
             <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
-              {/* selector de restaurante oculto para despliegue individual */}
-              <button className="btn btn-outline btn-small" onClick={() => loadSession().catch(() => undefined)} disabled={loading}>
+              <button
+                className="btn btn-outline btn-small"
+                onClick={() => loadSession().catch(() => undefined)}
+                disabled={loading}
+              >
                 {loading ? "Cargando..." : "Recargar"}
               </button>
               {toast ? <div className="toast error">{toast}</div> : null}
@@ -284,7 +241,7 @@ export default function CashierTablePage() {
             {loading ? (
               <p className="status-text">Cargando cuenta...</p>
             ) : !session ? (
-              <p className="status-text">No hay sesión abierta para esta mesa.</p>
+              <p className="status-text">No se encontró la cuenta de esta mesa.</p>
             ) : orders.length === 0 ? (
               <p className="status-text">No hay pedidos asociados.</p>
             ) : (
@@ -295,7 +252,10 @@ export default function CashierTablePage() {
                       <div>
                         <strong>Pedido</strong>
                         <div className="status-text">
-                          {new Date(order.created_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}
+                          {new Date(order.created_at).toLocaleTimeString("es-ES", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </div>
                       </div>
                       <span className={order.is_paid ? "badge badge-served" : "badge badge-prep"}>
@@ -305,7 +265,9 @@ export default function CashierTablePage() {
                     <div className="order-items">
                       {order.order_items.map((item, idx) => {
                         const mods =
-                          item.order_item_modifiers?.map((m) => `${m.type === "extra" ? "+" : "-"} ${m.label}`) ?? [];
+                          item.order_item_modifiers?.map(
+                            (m) => `${m.type === "extra" ? "+" : "-"} ${m.label}`,
+                          ) ?? [];
                         return (
                           <div key={idx} style={{ marginBottom: 6 }}>
                             {item.quantity} × {item.products?.name ?? "Producto"}
@@ -336,7 +298,7 @@ export default function CashierTablePage() {
                         setAmount(remaining.toFixed(2));
                         setShowPay(true);
                       }}
-                      disabled={paying || remaining <= 0}
+                      disabled={session.status !== "open" || paying || remaining <= 0}
                     >
                       Cobrar
                     </button>
@@ -352,7 +314,9 @@ export default function CashierTablePage() {
         <div className="modal-backdrop">
           <div className="modal">
             <h3>Cobrar mesa {tableNumber}</h3>
-            <p>Total: {currency(total)} · Pendiente: {currency(remaining)}</p>
+            <p>
+              Total: {currency(total)} · Pendiente: {currency(remaining)}
+            </p>
             <div style={{ display: "flex", gap: 10, margin: "10px 0" }}>
               <button
                 className={`btn btn-outline ${method === "cash" ? "active" : ""}`}
@@ -398,24 +362,27 @@ export default function CashierTablePage() {
               <div style={{ marginTop: 10 }}>
                 <div style={{ fontWeight: 700, marginBottom: 6 }}>Por ítems</div>
                 <div style={{ display: "grid", gap: 6 }}>
-                  {orders.flatMap((o) => o.order_items).map((it) => {
-                    const key = it.id;
-                    const checked = Boolean(selectedItems[key]);
-                    return (
-                      <label key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={(e) =>
-                            setSelectedItems((prev) => ({ ...prev, [key]: e.target.checked }))
-                          }
-                        />
-                        <span>
-                          {it.quantity} × {it.products?.name ?? "Producto"} ({currency(Number(it.price) * Number(it.quantity))})
-                        </span>
-                      </label>
-                    );
-                  })}
+                  {orders
+                    .flatMap((o) => o.order_items)
+                    .map((it) => {
+                      const key = it.id;
+                      const checked = Boolean(selectedItems[key]);
+                      return (
+                        <label key={key} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setSelectedItems((prev) => ({ ...prev, [key]: e.target.checked }))
+                            }
+                          />
+                          <span>
+                            {it.quantity} × {it.products?.name ?? "Producto"} (
+                            {currency(Number(it.price) * Number(it.quantity))})
+                          </span>
+                        </label>
+                      );
+                    })}
                 </div>
                 <button
                   className="btn btn-outline btn-small"
@@ -441,10 +408,14 @@ export default function CashierTablePage() {
                 {paying ? "Registrando..." : "Confirmar cobro"}
               </button>
             </div>
-            {toast ? <p className="status-text" style={{ marginTop: 8 }}>{toast}</p> : null}
+            {toast ? (
+              <p className="status-text" style={{ marginTop: 8 }}>
+                {toast}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
-    </AdminShell>
+    </>
   );
 }

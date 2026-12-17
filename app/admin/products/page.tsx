@@ -2,41 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import AdminShell from "../_components/AdminShell";
+import { useRestaurant } from "@/app/admin/_components/Restaurant";
 import { supabase } from "@/lib/supabaseClient";
 
-type Restaurant = {
-  id: string;
-  name: string;
-  slug: string;
-};
-
-type OptionInput =
-  | string
-  | {
-      label?: string | null;
-      price?: number | string | null;
-    };
-
-type PriceOption = {
-  label: string;
-  price: number;
-};
-
-type Product = {
-  id: string;
-  restaurant_id: string;
-  name: string;
-  description: string | null;
-  price: number;
-  image_url: string | null;
-  category: string | null;
-  created_at: string;
-  extras?: OptionInput[] | null;
-  excludes?: OptionInput[] | null;
-  is_active?: boolean;
-};
-
+import { normalizeOptions, type PriceOption, type Product } from "@/app/_menu/catalog";
+import OptionEditor from "./OptionEditor";
 
 type EditorState = {
   id?: string;
@@ -63,59 +33,15 @@ const emptyEditor = (restaurantId: string): EditorState => ({
   is_active: true,
 });
 
-const normalizeOptions = (raw?: OptionInput[] | null): PriceOption[] => {
-  const entries = Array.isArray(raw) ? raw : [];
-  const map = new Map<string, PriceOption>();
-  entries.forEach((entry) => {
-    if (typeof entry === "string") {
-      const label = entry.trim();
-      if (!label) return;
-      map.set(label, { label, price: 0 });
-      return;
-    }
-    if (entry && typeof entry === "object") {
-      const label = String(entry.label ?? "").trim();
-      if (!label) return;
-      const price = Number(entry.price ?? 0);
-      const safePrice = Number.isFinite(price) && price >= 0 ? price : 0;
-      map.set(label, { label, price: safePrice });
-    }
-  });
-  return Array.from(map.values());
-};
-
-const parsePriceInput = (value: string) => {
-  const cleaned = value.replace(",", ".").trim();
-  if (!cleaned) return null;
-  const parsed = Number(cleaned);
-  if (!Number.isFinite(parsed) || parsed < 0) return null;
-  return parsed;
-};
-
-const upsertOption = (options: PriceOption[], next: PriceOption) => {
-  const existingIdx = options.findIndex(
-    (opt) => opt.label.toLowerCase() === next.label.toLowerCase()
-  );
-  if (existingIdx === -1) return [...options, next];
-  const updated = [...options];
-  updated[existingIdx] = { ...updated[existingIdx], price: next.price };
-  return updated;
-};
-
 export default function ProductsAdminPage() {
   const [token, setToken] = useState<string>("");
-  const [restaurantId, setRestaurantId] = useState<string>("");
+  const { id: restaurantId } = useRestaurant();
   const [products, setProducts] = useState<Product[]>([]);
   const [q, setQ] = useState("");
   const [categoryQ, setCategoryQ] = useState("");
   const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState<{ kind: "ok" | "error"; text: string } | null>(
-    null
-  );
-  const [editor, setEditor] = useState<EditorState>(emptyEditor(""));
-  const [newExtra, setNewExtra] = useState({ label: "", price: "" });
-  const [newRemove, setNewRemove] = useState({ label: "", price: "" });
-
+  const [toast, setToast] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [editor, setEditor] = useState<EditorState>(emptyEditor(restaurantId));
   const fetchAdmin = async (input: RequestInfo, init?: RequestInit) => {
     if (!token) throw new Error("Sesión inválida. Vuelve a iniciar sesión.");
     const headers = new Headers(init?.headers);
@@ -143,37 +69,9 @@ export default function ProductsAdminPage() {
     };
   }, []);
 
-  useEffect(() => {
-    const loadRestaurants = async () => {
-      if (!supabase) return;
-      const { data, error } = await supabase
-        .from("restaurants")
-        .select("id,name,slug")
-        .order("name", { ascending: true });
-      if (error) {
-        setToast({ kind: "error", text: "No se pudieron cargar restaurantes." });
-        return;
-      }
-      const list = (data ?? []) as Restaurant[];
-      if (!restaurantId && list.length > 0) {
-        setRestaurantId(list[0].id);
-      }
-    };
-    loadRestaurants().catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Sincroniza el restaurante del editor cuando cambia la selección y no se está editando uno existente
-  useEffect(() => {
-    if (!editor.id) {
-      setEditor((prev) => ({ ...prev, restaurant_id: restaurantId || "" }));
-    }
-  }, [restaurantId, editor.id]);
-
   const loadProducts = async () => {
     if (!restaurantId) return;
     setLoading(true);
-    setToast(null);
     try {
       const params = new URLSearchParams();
       params.set("restaurantId", restaurantId);
@@ -204,7 +102,6 @@ export default function ProductsAdminPage() {
     return Array.from(set).sort((a, b) => a.localeCompare(b, "es"));
   }, [products]);
 
-
   const openEdit = (p: Product) => {
     setEditor({
       id: p.id,
@@ -224,7 +121,9 @@ export default function ProductsAdminPage() {
     setLoading(true);
     setToast(null);
     try {
-      const priceNumber = Number(String(editor.price).replace(",", "."));
+      if (!/^\d+([.,]\d{1,2})?$/.test(editor.price.trim()))
+        throw Error("Introduce un precio válido en euros.");
+      const priceNumber = Number(editor.price.replace(",", "."));
       const payload = {
         id: editor.id,
         restaurant_id: editor.restaurant_id,
@@ -245,6 +144,8 @@ export default function ProductsAdminPage() {
       });
       const data = (await res.json()) as { message?: string };
       if (!res.ok) throw new Error(data.message || "No se pudo guardar el producto.");
+      setEditor(emptyEditor(restaurantId));
+      document.getElementById("list")?.scrollIntoView();
       setToast({ kind: "ok", text: editor.id ? "Producto actualizado." : "Producto creado." });
       await loadProducts();
     } catch (err) {
@@ -266,9 +167,7 @@ export default function ProductsAdminPage() {
       if (!res.ok) throw new Error(data.message || "No se pudo eliminar.");
       setToast({
         kind: "ok",
-        text:
-          data.message ||
-          (data.softDeleted ? "Producto desactivado." : "Producto eliminado."),
+        text: data.message || (data.softDeleted ? "Producto desactivado." : "Producto eliminado."),
       });
       await loadProducts();
     } catch (err) {
@@ -305,21 +204,27 @@ export default function ProductsAdminPage() {
   };
 
   return (
-    <AdminShell>
+    <>
       <main className="container">
-        <section className="hero" style={{ alignItems: "start" }}>
+        <section className="hero products" style={{ alignItems: "start" }}>
           <div className="hero-card">
             <h1 className="hero-title">Productos</h1>
-            <p className="hero-copy">
-              Mantén el menú actualizado: crea, edita y elimina productos.
-            </p>
+            <p className="hero-copy">Edita los platos o ponlos en pausa cuando se agoten.</p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  setEditor(emptyEditor(restaurantId));
+                  document.getElementById("editor")?.scrollIntoView();
+                }}
+              >
+                Nuevo producto
+              </button>
               <Link className="btn btn-outline btn-small" href="/admin/products/import">
-                Importar MenuCarta.pdf
+                Importar carta inicial
               </Link>
             </div>
-              <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
-              {/* selector de restaurante oculto para despliegue individual */}
+            <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
               <label style={{ fontSize: 13, color: "#6f5b4c" }}>Buscar</label>
               <input
                 className="input"
@@ -355,7 +260,7 @@ export default function ProductsAdminPage() {
             </div>
           </div>
 
-          <div className="hero-card" style={{ overflowX: "auto" }}>
+          <div className="hero-card" id="list" style={{ overflowX: "auto" }}>
             {toast ? (
               <div className={`toast ${toast.kind === "error" ? "error" : ""}`} style={{ marginBottom: 12 }}>
                 {toast.text}
@@ -390,13 +295,19 @@ export default function ProductsAdminPage() {
                         }).format(Number(p.price))}
                       </td>
                       <td>
-                        <span className="status-text">
+                        <span className={p.is_active === false ? "badge badge-prep" : "badge"}>
                           {p.is_active === false ? "Inactivo" : "Activo"}
                         </span>
                       </td>
                       <td>
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                          <button className="btn btn-outline btn-small" onClick={() => openEdit(p)}>
+                          <button
+                            className="btn btn-outline btn-small"
+                            onClick={() => {
+                              openEdit(p);
+                              document.getElementById("editor")?.scrollIntoView({ block: "start" });
+                            }}
+                          >
                             Editar
                           </button>
                           {p.is_active === false ? (
@@ -406,7 +317,14 @@ export default function ProductsAdminPage() {
                             >
                               Reactivar
                             </button>
-                          ) : null}
+                          ) : (
+                            <button
+                              className="btn btn-outline btn-small"
+                              onClick={() => setActive(p.id, false)}
+                            >
+                              Pausar
+                            </button>
+                          )}
                           <button className="btn btn-outline btn-small" onClick={() => remove(p.id)}>
                             Eliminar
                           </button>
@@ -419,7 +337,7 @@ export default function ProductsAdminPage() {
             )}
           </div>
 
-          <div className="hero-card" style={{ alignSelf: "stretch" }}>
+          <div className="hero-card" id="editor" style={{ alignSelf: "stretch" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
               <h2 className="section-title" style={{ margin: 0 }}>
                 {editor.id ? "Editar producto" : "Nuevo producto"}
@@ -472,6 +390,23 @@ export default function ProductsAdminPage() {
                 </span>
               </div>
             </div>
+            {toast?.kind === "error" && (
+              <p role="alert" className="toast error">
+                {toast.text}
+              </p>
+            )}
+            <OptionEditor
+              key={"extras" + editor.id}
+              title="Extras"
+              options={editor.extras}
+              change={(extras) => setEditor({ ...editor, extras })}
+            />
+            <OptionEditor
+              key={"remove" + editor.id}
+              title="Ingredientes que se pueden quitar"
+              options={editor.excludes}
+              change={(excludes) => setEditor({ ...editor, excludes })}
+            />
             <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
               <button
                 className="btn btn-outline"
@@ -484,202 +419,9 @@ export default function ProductsAdminPage() {
                 {loading ? "Guardando..." : editor.id ? "Guardar cambios" : "Crear producto"}
               </button>
             </div>
-
-            <div style={{ marginTop: 18, borderTop: "1px solid var(--line)", paddingTop: 14 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                <h4 style={{ margin: 0 }}>Extras y Sin</h4>
-              </div>
-
-              {!editor.id ? (
-                <p className="status-text" style={{ marginTop: 8 }}>
-                  Guarda el producto para habilitar extras y opciones “Sin”.
-                </p>
-              ) : null}
-
-              <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
-                <div>
-                  <div style={{ fontWeight: 700, marginBottom: 6 }}>Extras</div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-                    <input
-                      className="input"
-                      placeholder="Nombre del extra"
-                      style={{ flex: "1 1 200px" }}
-                      value={newExtra.label}
-                      onChange={(e) => setNewExtra((p) => ({ ...p, label: e.target.value }))}
-                    />
-                    <input
-                      className="input"
-                      placeholder="Precio extra"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      style={{ width: 120 }}
-                      value={newExtra.price}
-                      onChange={(e) => setNewExtra((p) => ({ ...p, price: e.target.value }))}
-                    />
-                    <button
-                      className="btn btn-outline btn-small"
-                      onClick={() => {
-                        const name = newExtra.label.trim();
-                        if (!name) return;
-                        const parsed = parsePriceInput(newExtra.price);
-                        if (parsed === null) {
-                          setToast({ kind: "error", text: "Precio inválido para el extra." });
-                          return;
-                        }
-                        setEditor((prev) => ({
-                          ...prev,
-                          extras: upsertOption(prev.extras, { label: name, price: parsed }),
-                        }));
-                        setNewExtra({ label: "", price: "" });
-                      }}
-                    >
-                      Añadir extra
-                    </button>
-                  </div>
-                  {editor.extras.length === 0 ? (
-                    <p className="status-text">Sin extras configurados.</p>
-                  ) : (
-                    <div className="admin-grid">
-                      {editor.extras.map((extra, idx) => (
-                        <div key={`${extra.label}-${idx}`} className="order-card" style={{ gap: 6 }}>
-                          <div style={{ display: "grid", gap: 6 }}>
-                            <strong>{extra.label}</strong>
-                            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                              <span className="status-text">Precio extra</span>
-                              <input
-                                className="input"
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                style={{ width: 120 }}
-                                value={Number.isFinite(extra.price) ? extra.price : 0}
-                                onChange={(e) => {
-                                  const next = Number(e.target.value);
-                                  setEditor((prev) => {
-                                    const list = [...prev.extras];
-                                    list[idx] = {
-                                      ...list[idx],
-                                      price: Number.isFinite(next) && next >= 0 ? next : 0,
-                                    };
-                                    return { ...prev, extras: list };
-                                  });
-                                }}
-                              />
-                            </div>
-                          </div>
-                          <button
-                            className="btn btn-outline btn-small"
-                            onClick={() =>
-                              setEditor((prev) => ({
-                                ...prev,
-                                extras: prev.extras.filter((_, index) => index !== idx),
-                              }))
-                            }
-                          >
-                            Eliminar
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <div style={{ fontWeight: 700, marginBottom: 6 }}>Sin (quitar)</div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-                    <input
-                      className="input"
-                      placeholder="Ej. Queso, Jamón..."
-                      style={{ flex: "1 1 200px" }}
-                      value={newRemove.label}
-                      onChange={(e) => setNewRemove((p) => ({ ...p, label: e.target.value }))}
-                    />
-                    <input
-                      className="input"
-                      placeholder="Precio sin"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      style={{ width: 120 }}
-                      value={newRemove.price}
-                      onChange={(e) => setNewRemove((p) => ({ ...p, price: e.target.value }))}
-                    />
-                    <button
-                      className="btn btn-outline btn-small"
-                      onClick={() => {
-                        const name = newRemove.label.trim();
-                        if (!name) return;
-                        const parsed = parsePriceInput(newRemove.price);
-                        if (parsed === null) {
-                          setToast({ kind: "error", text: "Precio inválido para quitar." });
-                          return;
-                        }
-                        setEditor((prev) => ({
-                          ...prev,
-                          excludes: upsertOption(prev.excludes, { label: name, price: parsed }),
-                        }));
-                        setNewRemove({ label: "", price: "" });
-                      }}
-                    >
-                      Añadir Sin
-                    </button>
-                  </div>
-                  {editor.excludes.length === 0 ? (
-                    <p className="status-text">Sin opciones de quitar.</p>
-                  ) : (
-                    <div className="admin-grid">
-                      {editor.excludes.map((remove, idx) => (
-                        <div key={`${remove.label}-${idx}`} className="order-card" style={{ gap: 6 }}>
-                          <div style={{ display: "grid", gap: 6 }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                              <strong>{remove.label}</strong>
-                              <span className="status-text">Sin</span>
-                            </div>
-                            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                              <span className="status-text">Precio sin</span>
-                              <input
-                                className="input"
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                style={{ width: 120 }}
-                                value={Number.isFinite(remove.price) ? remove.price : 0}
-                                onChange={(e) => {
-                                  const next = Number(e.target.value);
-                                  setEditor((prev) => {
-                                    const list = [...prev.excludes];
-                                    list[idx] = {
-                                      ...list[idx],
-                                      price: Number.isFinite(next) && next >= 0 ? next : 0,
-                                    };
-                                    return { ...prev, excludes: list };
-                                  });
-                                }}
-                              />
-                            </div>
-                          </div>
-                          <button
-                            className="btn btn-outline btn-small"
-                            onClick={() =>
-                              setEditor((prev) => ({
-                                ...prev,
-                                excludes: prev.excludes.filter((_, index) => index !== idx),
-                              }))
-                            }
-                          >
-                            Eliminar
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
         </section>
       </main>
-    </AdminShell>
+    </>
   );
 }

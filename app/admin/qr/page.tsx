@@ -1,131 +1,76 @@
 "use client";
-
-import { useEffect, useMemo, useState } from "react";
-import AdminShell from "../_components/AdminShell";
-import { supabase } from "@/lib/supabaseClient";
-
-type Restaurant = { id: string; name: string; slug: string };
+import { useRef, useState } from "react";
+import { QRCodeCanvas } from "qrcode.react";
+import { useRestaurant } from "../_components/Restaurant";
 
 export default function QrPage() {
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [restaurantId, setRestaurantId] = useState<string>("");
-  const [table, setTable] = useState("");
-  const [origin] = useState(() =>
-    typeof window === "undefined" ? "" : window.location.origin
-  );
-
-  useEffect(() => {
-    const load = async () => {
-      if (!supabase) return;
-      const { data, error } = await supabase
-        .from("restaurants")
-        .select("id,name,slug")
-        .order("name");
-      if (error) return;
-      const list = (data ?? []) as Restaurant[];
-      setRestaurants(list);
-      setRestaurantId((current) => current || list[0]?.id || "");
-    };
-    load().catch(() => undefined);
-  }, []);
-
-  const targetUrl = useMemo(() => {
-    const rest = restaurants.find((r) => r.id === restaurantId);
-    if (!rest || !origin) return "";
-    const mesa = table.trim();
-    const url = new URL(`${origin}/r/menu`);
-    url.searchParams.set("restaurantId", rest.id);
-    if (mesa) url.searchParams.set("table", mesa);
-    return url.toString();
-  }, [restaurants, restaurantId, table, origin]);
-
-  const qrUrl = useMemo(() => {
-    if (!targetUrl) return "";
-    const size = 320;
-    return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(
-      targetUrl
-    )}`;
-  }, [targetUrl]);
-
+  const { slug, name } = useRestaurant();
+  const [table, set] = useState("");
+  const [message, notify] = useState("");
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const target = new URL("/r/" + encodeURIComponent(slug), window.location.origin);
+  if (table.trim()) target.searchParams.set("table", table.trim());
+  function download() {
+    const a = document.createElement("a");
+    a.href = canvas.current!.toDataURL();
+    a.download = "mesa-" + (table.trim() || "carta") + ".png";
+    a.click();
+  }
   return (
-    <AdminShell>
-      <main className="container">
-        <section className="hero" style={{ alignItems: "start" }}>
-          <div className="hero-card">
-            <p className="badge badge-new" style={{ width: "fit-content", marginBottom: 8 }}>
-              QRs por mesa
-            </p>
-            <h1 className="hero-title" style={{ margin: 0 }}>
-              Generar QR para las mesas
-            </h1>
-            <p className="hero-copy" style={{ marginTop: 6 }}>
-              Imprime un QR por mesa; al escanearlo se carga la mesa automáticamente en el salón.
-            </p>
-            <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
-              {restaurants.length > 1 ? (
-                <div>
-                  <label style={{ fontSize: 13, color: "#6f5b4c" }}>Restaurante</label>
-                  <select
-                    className="input"
-                    value={restaurantId}
-                    onChange={(e) => setRestaurantId(e.target.value)}
-                  >
-                    {restaurants.map((r, idx) => (
-                      <option key={r.id} value={r.id}>
-                        Restaurante {idx + 1}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div className="pill" style={{ width: "fit-content" }}>
-                  Restaurante asignado
-                </div>
-              )}
-              <div>
-                <label style={{ fontSize: 13, color: "#6f5b4c" }}>Mesa</label>
-                <input
-                  className="input"
-                  placeholder="Ej. 12"
-                  value={table}
-                  onChange={(e) => setTable(e.target.value)}
-                />
-              </div>
-            </div>
+    <main className="container">
+      <section className="hero">
+        <div className="hero-card">
+          <h1 className="hero-title">Mesas QR</h1>
+          <p className="hero-copy">
+            Indica la mesa para que aparezca al abrir la carta. Déjala en blanco para crear un código general.
+          </p>
+          <label>
+            Mesa
+            <input
+              className="input"
+              placeholder="Ej. Terraza 4"
+              value={table}
+              onChange={(e) => {
+                set(e.target.value);
+                notify("");
+              }}
+            />
+          </label>
+          <div className="tools">
+            <button className="btn btn-primary" onClick={download}>
+              Descargar PNG
+            </button>
+            <button
+              className="btn btn-outline"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(target.href);
+                  notify("Enlace copiado");
+                } catch {
+                  notify("Copia el enlace desde la vista previa.");
+                }
+              }}
+            >
+              Copiar enlace
+            </button>
           </div>
-
-          <div className="hero-card" style={{ minWidth: 300, textAlign: "center" }}>
-            {qrUrl ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={qrUrl}
-                  alt="QR para mesa"
-                  style={{ width: 220, height: 220, objectFit: "contain", margin: "0 auto 10px" }}
-                />
-                <p className="status-text">
-                  QR listo para mesa {table.trim() || "sin mesa"}.
-                </p>
-                <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginTop: 10 }}>
-                  <a className="btn btn-outline btn-small" href={qrUrl} download={`mesa-${table || "qr"}.png`}>
-                    Descargar PNG
-                  </a>
-                  <button
-                    className="btn btn-primary btn-small"
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(targetUrl);
-                    }}
-                  >
-                    Copiar enlace
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p className="status-text">Selecciona restaurante y mesa para generar el QR.</p>
-            )}
-          </div>
-        </section>
-      </main>
-    </AdminShell>
+          <p role="status">{message}</p>
+        </div>
+        <div className="hero-card qr">
+          <h2>{name}</h2>
+          <QRCodeCanvas
+            value={target.href}
+            size={768}
+            marginSize={4}
+            ref={canvas}
+            style={{ width: "min(100%,320px)", height: "auto" }}
+          />
+          <strong>{table.trim() ? "Mesa " + table.trim() : "Carta general"}</strong>
+          <a target="_blank" href={target.href}>
+            {target.href}
+          </a>
+        </div>
+      </section>
+    </main>
   );
 }

@@ -5,7 +5,20 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { hasSupabaseConfig, supabase } from "@/lib/supabaseClient";
 
+import { ChefHat, Wallet, BookOpen, ChartColumn, QrCode, LogOut, ArrowUpRight } from "lucide-react";
+import Brand from "@/app/_components/Brand";
+import { RestaurantContext, type Restaurant } from "./Restaurant";
+
+const sections = [
+  ["/admin", "Cocina", ChefHat],
+  ["/admin/cashier", "Caja", Wallet],
+  ["/admin/products", "Productos", BookOpen],
+  ["/admin/qr", "Mesas QR", QrCode],
+  ["/admin/metrics", "Datos", ChartColumn],
+] as const;
+
 export default function AdminShell({ children }: { children: ReactNode }) {
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const router = useRouter();
   const pathname = usePathname();
   const [authChecked, setAuthChecked] = useState(false);
@@ -58,26 +71,25 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         const role = roleRow?.role === "admin" ? "admin" : roleRow?.role === "staff" ? "staff" : "none";
         if (mounted) setUserRole(role);
       }
-      if (mounted) setAuthChecked(true);
+      const result = await supabase.from("restaurants").select("id,name,slug").order("name");
+      if (!mounted) return;
+      const list = result.data ?? [];
+      const slug = process.env.NEXT_PUBLIC_DEFAULT_RESTAURANT_SLUG ?? "domus";
+      setRestaurant(list.find((r) => r.slug === slug) ?? (list.length === 1 ? list[0] : null));
+      setAuthChecked(true);
     };
-
-    checkSession();
-
-    const { data: authListener } = supabase
-      ? supabase.auth.onAuthStateChange((_event, session) => {
-          if (!session) {
-            router.replace("/login");
-          } else {
-            setAuthChecked(true);
-          }
-        })
-      : { data: undefined };
-
+    void checkSession();
+    const listener = supabase?.auth.onAuthStateChange((event, session) => {
+      if (!session) {
+        setAuthChecked(false);
+        router.replace("/login");
+      } else if (event === "SIGNED_IN") window.setTimeout(checkSession, 0);
+    });
     return () => {
       mounted = false;
-      authListener?.subscription.unsubscribe();
+      listener?.data.subscription.unsubscribe();
     };
-  }, [reportError, router]);
+  }, [router, reportError]);
 
   useEffect(() => {
     const onError = (event: ErrorEvent) => {
@@ -85,9 +97,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     };
     const onRejection = (event: PromiseRejectionEvent) => {
       const reason =
-        typeof event.reason === "string"
-          ? event.reason
-          : event.reason?.message || "Promesa rechazada";
+        typeof event.reason === "string" ? event.reason : event.reason?.message || "Promesa rechazada";
       reportError(reason, event.reason?.stack);
     };
     window.addEventListener("error", onError);
@@ -99,198 +109,80 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     };
   }, [reportError]);
 
-  const isKitchen = pathname === "/admin";
-  const isProducts = pathname?.startsWith("/admin/products");
-  const isQr = pathname?.startsWith("/admin/qr");
-  const isCashier = pathname?.startsWith("/admin/cashier");
-  const isMetrics = pathname?.startsWith("/admin/metrics");
-  const isStaffOnly = userRole === "staff";
-  const isAdminOnlyRoute = isProducts || isQr || isMetrics;
-
+  const allowed = sections.filter((_, i) => userRole === "admin" || i < 2);
+  const restricted = userRole === "staff" && pathname !== "/admin" && !pathname.startsWith("/admin/cashier");
   useEffect(() => {
-    if (!authChecked) return;
-    if (userRole === "none") return;
-    if (isStaffOnly && isAdminOnlyRoute) {
-      router.replace("/admin");
-    }
-  }, [authChecked, isAdminOnlyRoute, isStaffOnly, router, userRole]);
-
-  if (!hasSupabaseConfig) {
+    if (restricted) router.replace("/admin");
+  }, [restricted, router]);
+  if (!hasSupabaseConfig)
     return (
-      <div className="page">
-        <header className="topbar">
-          <div className="topbar-inner">
-            <div className="brand">
-              <img
-                className="brand-logo"
-                src="/brand/domus-logo-horizontal.svg"
-                alt="Domus"
-              />
-              <img
-                className="brand-icon brand-icon-default"
-                src="/brand/domus-icon.svg"
-                alt="Domus"
-              />
-              <img
-                className="brand-icon brand-icon-dark"
-                src="/brand/domus-icon-dark.svg"
-                alt="Domus"
-              />
-              <img
-                className="brand-icon brand-icon-light"
-                src="/brand/domus-icon-light.svg"
-                alt="Domus"
-              />
-              <div className="brand-sub">Panel</div>
-            </div>
-          </div>
-        </header>
-        <main className="container">
-          <p className="status-text">
-            Configura Supabase en <strong>.env.local</strong> para usar el panel.
-          </p>
-        </main>
-      </div>
+      <main className="notice">
+        <Brand />
+        <h1>Panel sin configurar</h1>
+        <Link className="btn btn-primary" href="/demo?view=kitchen">
+          Probar cocina
+        </Link>
+      </main>
     );
-  }
-
-  if (!authChecked) {
+  if (!authChecked || restricted)
     return (
-      <div className="page">
-        <header className="topbar">
-          <div className="topbar-inner">
-            <div className="brand">
-              <img
-                className="brand-logo"
-                src="/brand/domus-logo-horizontal.svg"
-                alt="Domus"
-              />
-              <img
-                className="brand-icon brand-icon-default"
-                src="/brand/domus-icon.svg"
-                alt="Domus"
-              />
-              <img
-                className="brand-icon brand-icon-dark"
-                src="/brand/domus-icon-dark.svg"
-                alt="Domus"
-              />
-              <img
-                className="brand-icon brand-icon-light"
-                src="/brand/domus-icon-light.svg"
-                alt="Domus"
-              />
-              <div className="brand-sub">Panel</div>
-            </div>
-          </div>
-        </header>
-        <main className="container">
-          <p className="status-text">Verificando acceso...</p>
-        </main>
-      </div>
+      <main role="status" className="notice">
+        Comprobando acceso…
+      </main>
     );
-  }
-
   return (
-    <div className="page">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <img
-              className="brand-logo"
-              src="/brand/domus-logo-horizontal.svg"
-              alt="Domus"
-            />
-            <img
-              className="brand-icon brand-icon-default"
-              src="/brand/domus-icon.svg"
-              alt="Domus"
-            />
-            <img
-              className="brand-icon brand-icon-dark"
-              src="/brand/domus-icon-dark.svg"
-              alt="Domus"
-            />
-            <img
-              className="brand-icon brand-icon-light"
-              src="/brand/domus-icon-light.svg"
-              alt="Domus"
-            />
-            <div className="brand-sub">Panel</div>
-          </div>
-          <div className="topbar-nav">
+    <div className="workspace">
+      <aside>
+        <Brand />
+        <strong>{restaurant?.name}</strong>
+        <nav aria-label="Administración">
+          {allowed.map(([href, title, Icon]) => (
             <Link
-              className={`nav-link ${isKitchen ? "active" : ""}`}
-              href="/admin"
-              aria-current={isKitchen ? "page" : undefined}
+              key={href}
+              href={href}
+              aria-current={
+                pathname === href || (pathname.startsWith(href + "/") && href !== "/admin")
+                  ? "page"
+                  : undefined
+              }
             >
-              Cocina
+              <Icon size={20} />
+              {title}
             </Link>
-            {!isStaffOnly ? (
-              <Link
-                className={`nav-link ${isProducts ? "active" : ""}`}
-                href="/admin/products"
-                aria-current={isProducts ? "page" : undefined}
-              >
-                Productos
-              </Link>
-            ) : null}
-            {!isStaffOnly ? (
-              <Link
-                className={`nav-link ${isQr ? "active" : ""}`}
-                href="/admin/qr"
-                aria-current={isQr ? "page" : undefined}
-              >
-                QRs
-              </Link>
-            ) : null}
-            <Link
-              className={`nav-link ${isCashier ? "active" : ""}`}
-              href="/admin/cashier"
-              aria-current={isCashier ? "page" : undefined}
-            >
-              Caja
-            </Link>
-            {!isStaffOnly ? (
-              <Link
-                className={`nav-link ${isMetrics ? "active" : ""}`}
-                href="/admin/metrics"
-                aria-current={isMetrics ? "page" : undefined}
-              >
-                Datos
-              </Link>
-            ) : null}
-            <button
-              className="nav-link"
-              onClick={async () => {
-                await supabase?.auth.signOut();
-                router.replace("/login");
-              }}
-            >
-              Cerrar sesión
-            </button>
-          </div>
-        </div>
-      </header>
-      {globalError ? (
-        <div className="container">
-          <div className="toast error" role="status" style={{ marginTop: 12 }}>
+          ))}
+        </nav>
+        {restaurant && (
+          <Link href={"/r/" + restaurant.slug} target="_blank">
+            <ArrowUpRight size={18} />
+            Ver carta
+          </Link>
+        )}
+        <button
+          onClick={async () => {
+            await supabase?.auth.signOut();
+            router.replace("/login");
+          }}
+        >
+          <LogOut size={18} />
+          Salir
+        </button>
+      </aside>
+      <div className="desk">
+        {globalError && (
+          <div role="alert" className="toast error">
             {globalError}
           </div>
-        </div>
-      ) : null}
-      {userRole === "none" ? (
-        <main className="container">
-          <div className="hero-card" style={{ marginTop: 24 }}>
-            <h2 className="section-title">Rol no asignado</h2>
-            <p className="status-text">
-              Este usuario no tiene un rol asignado. Contacta a un administrador.
-            </p>
-          </div>
-        </main>
-      ) : (
-        children
-      )}
+        )}
+        {userRole === "none" || !restaurant ? (
+          <main className="notice">
+            {userRole === "none"
+              ? "Tu usuario aún no tiene un rol asignado."
+              : "No se pudo identificar el restaurante. Revisa el slug configurado."}
+          </main>
+        ) : (
+          <RestaurantContext.Provider value={restaurant}>{children}</RestaurantContext.Provider>
+        )}
+      </div>
     </div>
   );
 }

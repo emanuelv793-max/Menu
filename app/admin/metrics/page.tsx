@@ -1,10 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
-import AdminShell from "../_components/AdminShell";
+import { useRestaurant } from "@/app/admin/_components/Restaurant";
 import { supabase } from "@/lib/supabaseClient";
 
-type Restaurant = { id: string; name: string; slug: string };
 type Payment = { amount_total: number; created_at: string; method: "cash" | "card" };
 type Order = { created_at: string };
 
@@ -17,41 +16,28 @@ const formatDate = (value: string) =>
 const formatShortDate = (value: Date) =>
   value.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" });
 
-const startOfDay = (value: Date) =>
-  new Date(value.getFullYear(), value.getMonth(), value.getDate());
+const startOfDay = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate());
 
 const addDays = (value: Date, days: number) =>
   new Date(value.getFullYear(), value.getMonth(), value.getDate() + days);
 
 const dateKey = (value: Date) =>
-  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(
-    value.getDate()
-  ).padStart(2, "0")}`;
+  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(
+    2,
+    "0",
+  )}`;
 
 const RANGE_OPTIONS = [7, 30, 90] as const;
 const FETCH_DAYS = 90;
 
 export default function MetricsPage() {
-  const [restaurantId, setRestaurantId] = useState("");
+  const { id: restaurantId } = useRestaurant();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [lastSync, setLastSync] = useState<string>("");
   const [rangeDays, setRangeDays] = useState<number>(30);
-
-  useEffect(() => {
-    const client = supabase;
-    if (!client) return;
-    const loadRestaurants = async () => {
-      const { data, error } = await client.from("restaurants").select("id,name,slug").order("name");
-      if (error) return setToast("No se pudieron cargar restaurantes.");
-      const list = (data ?? []) as Restaurant[];
-      if (!restaurantId && list.length > 0) setRestaurantId(list[0].id);
-    };
-    loadRestaurants().catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const loadData = async () => {
     const client = supabase;
@@ -82,7 +68,7 @@ export default function MetricsPage() {
       setOrders((ordersData ?? []) as Order[]);
       setLastSync(new Date().toISOString());
     } catch (err) {
-      setToast((err as Error).message || "No se pudieron cargar metricas.");
+      setToast((err as Error).message || "No se pudieron cargar métricas.");
     } finally {
       setLoading(false);
     }
@@ -102,12 +88,12 @@ export default function MetricsPage() {
 
   const paymentsRange = useMemo(
     () => payments.filter((p) => new Date(p.created_at).getTime() >= rangeStartMs),
-    [payments, rangeStartMs]
+    [payments, rangeStartMs],
   );
 
   const ordersRange = useMemo(
     () => orders.filter((o) => new Date(o.created_at).getTime() >= rangeStartMs),
-    [orders, rangeStartMs]
+    [orders, rangeStartMs],
   );
 
   const salesToday = useMemo(
@@ -115,7 +101,7 @@ export default function MetricsPage() {
       payments
         .filter((p) => new Date(p.created_at).getTime() >= todayStartMs)
         .reduce((sum, p) => sum + Number(p.amount_total), 0),
-    [payments, todayStartMs]
+    [payments, todayStartMs],
   );
 
   const salesWeek = useMemo(
@@ -123,7 +109,7 @@ export default function MetricsPage() {
       payments
         .filter((p) => new Date(p.created_at).getTime() >= weekStartMs)
         .reduce((sum, p) => sum + Number(p.amount_total), 0),
-    [payments, weekStartMs]
+    [payments, weekStartMs],
   );
 
   const salesMonth = useMemo(
@@ -131,27 +117,27 @@ export default function MetricsPage() {
       payments
         .filter((p) => new Date(p.created_at).getTime() >= monthStartMs)
         .reduce((sum, p) => sum + Number(p.amount_total), 0),
-    [payments, monthStartMs]
+    [payments, monthStartMs],
   );
 
   const ordersToday = useMemo(
     () => orders.filter((o) => new Date(o.created_at).getTime() >= todayStartMs).length,
-    [orders, todayStartMs]
+    [orders, todayStartMs],
   );
 
   const ordersWeek = useMemo(
     () => orders.filter((o) => new Date(o.created_at).getTime() >= weekStartMs).length,
-    [orders, weekStartMs]
+    [orders, weekStartMs],
   );
 
   const ordersMonth = useMemo(
     () => orders.filter((o) => new Date(o.created_at).getTime() >= monthStartMs).length,
-    [orders, monthStartMs]
+    [orders, monthStartMs],
   );
 
   const totalRangeSales = useMemo(
     () => paymentsRange.reduce((sum, p) => sum + Number(p.amount_total), 0),
-    [paymentsRange]
+    [paymentsRange],
   );
 
   const avgTicketRange = useMemo(() => {
@@ -166,7 +152,7 @@ export default function MetricsPage() {
         acc[key] += Number(p.amount_total);
         return acc;
       },
-      { cash: 0, card: 0 }
+      { cash: 0, card: 0 },
     );
   }, [paymentsRange]);
 
@@ -176,7 +162,9 @@ export default function MetricsPage() {
       const hour = new Date(o.created_at).getHours();
       map.set(hour, (map.get(hour) ?? 0) + 1);
     });
-    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    return Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
   }, [ordersRange]);
 
   const chartSeries = useMemo(() => {
@@ -201,12 +189,10 @@ export default function MetricsPage() {
 
   const maxTotal = chartSeries.reduce((max, point) => Math.max(max, point.total), 0);
   const labelInterval = Math.max(1, Math.ceil(rangeDays / 7));
-  const isEmpty = !loading && !toast && paymentsRange.length === 0 && ordersRange.length === 0;
+  const isEmpty = !loading && !toast && paymentsRange.length === 0;
 
   const exportCsv = (rows: string[][], filename: string) => {
-    const csv = rows
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -217,11 +203,11 @@ export default function MetricsPage() {
   };
 
   return (
-    <AdminShell>
+    <>
       <main className="container">
-        <section className="hero" style={{ alignItems: "start" }}>
+        <section className="hero analytics" style={{ alignItems: "start" }}>
           <div className="hero-card">
-            <h1 className="hero-title">Datos y metricas</h1>
+            <h1 className="hero-title">Datos y métricas</h1>
             <p className="hero-copy">Ventas, tickets promedio y horas pico.</p>
 
             <div style={{ display: "grid", gap: 12, marginTop: 14 }}>
@@ -232,7 +218,7 @@ export default function MetricsPage() {
                     className={`chip ${rangeDays === days ? "chip-active" : ""}`}
                     onClick={() => setRangeDays(days)}
                   >
-                    Ultimos {days} dias
+                    Últimos {days} días
                   </button>
                 ))}
               </div>
@@ -246,7 +232,7 @@ export default function MetricsPage() {
                   {loading ? "Cargando..." : "Actualizar"}
                 </button>
                 <div className="status-text">
-                  Ultima sync: {lastSync ? formatDate(lastSync) : "--"}
+                  Última actualización {lastSync ? formatDate(lastSync) : "--"}
                 </div>
               </div>
 
@@ -274,7 +260,7 @@ export default function MetricsPage() {
             </div>
 
             <div className="pill" style={{ marginTop: 12 }}>
-              Rango {rangeDays} dias: {currency(totalRangeSales)} · {ordersRange.length} pedidos
+              Rango {rangeDays} días: {currency(totalRangeSales)} · {ordersRange.length} pedidos
             </div>
           </div>
         </section>
@@ -283,15 +269,15 @@ export default function MetricsPage() {
           <div className="hero-card">
             <div className="metrics-chart">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong>Ventas por dia</strong>
-                <span className="status-text">Ultimos {rangeDays} dias</span>
+                <strong>Ventas por día</strong>
+                <span className="status-text">Últimos {rangeDays} días</span>
               </div>
 
               {loading ? (
-                <div className="metrics-empty">Cargando metricas...</div>
+                <div className="metrics-empty">Cargando métricas...</div>
               ) : isEmpty ? (
                 <div className="metrics-empty">
-                  Sin datos en los ultimos {rangeDays} dias. Prueba otro rango.
+                  Sin pagos en los últimos {rangeDays} días. Prueba otro rango.
                 </div>
               ) : (
                 <div className="metrics-chart-bars">
@@ -324,7 +310,7 @@ export default function MetricsPage() {
             </div>
 
             <div className="order-card">
-              <strong>Pagos por metodo</strong>
+              <strong>Pagos por método</strong>
               {paymentsRange.length === 0 ? (
                 <p className="status-text">Sin pagos en el rango.</p>
               ) : (
@@ -369,9 +355,13 @@ export default function MetricsPage() {
                     exportCsv(
                       [
                         ["fecha", "metodo", "monto"],
-                        ...payments.map((p) => [String(p.created_at), String(p.method), String(p.amount_total)]),
+                        ...payments.map((p) => [
+                          String(p.created_at),
+                          String(p.method),
+                          String(p.amount_total),
+                        ]),
                       ],
-                      "payments.csv"
+                      "payments.csv",
                     )
                   }
                 >
@@ -390,6 +380,6 @@ export default function MetricsPage() {
           </div>
         </section>
       </main>
-    </AdminShell>
+    </>
   );
 }

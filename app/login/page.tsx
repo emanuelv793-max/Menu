@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Brand from "../_components/Brand";
 import Link from "next/link";
 import { hasSupabaseConfig, supabase } from "@/lib/supabaseClient";
 
@@ -50,83 +51,49 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="page">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <img
-              className="brand-logo"
-              src="/brand/domus-logo-horizontal.svg"
-              alt="Domus"
+    <main className="login">
+      <section>
+        <Brand />
+        <small>Área de personal</small>
+        <h1>Iniciar sesión</h1>
+        <form onSubmit={handleSubmit}>
+          <label>
+            Correo electrónico
+            <input
+              className="input"
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
-            <img
-              className="brand-icon brand-icon-default"
-              src="/brand/domus-icon.svg"
-              alt="Domus"
+          </label>
+          <label>
+            Contraseña
+            <input
+              className="input"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
-            <img
-              className="brand-icon brand-icon-dark"
-              src="/brand/domus-icon-dark.svg"
-              alt="Domus"
-            />
-            <img
-              className="brand-icon brand-icon-light"
-              src="/brand/domus-icon-light.svg"
-              alt="Domus"
-            />
-            <div className="brand-sub">Acceso cocina</div>
-          </div>
-          <Link className="nav-link" href="/">
-            Volver al salón
-          </Link>
-        </div>
-      </header>
-
-      <main className="container">
-        {!hasSupabaseConfig ? (
-          <div className="hero-card" style={{ marginBottom: 16, maxWidth: 520 }}>
-            <h2 className="section-title">Configura Supabase</h2>
-            <p className="hero-copy">
-              Define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY en
-              <strong> .env.local</strong> para habilitar el login.
-            </p>
-          </div>
-        ) : null}
-        <section className="hero">
-          <div className="hero-card" style={{ maxWidth: 420 }}>
-            <h1 className="hero-title">Iniciar sesión</h1>
-            <p className="hero-copy">
-              Acceso exclusivo para el equipo de cocina.
-            </p>
-            <form className="table-input" onSubmit={handleSubmit}>
-              <label htmlFor="email">Email</label>
-              <input
-                id="email"
-                className="input"
-                type="email"
-                placeholder="cocina@menu-lungo.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-              <label htmlFor="password">Contraseña</label>
-              <input
-                id="password"
-                className="input"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-              {error ? <p className="status-text">{error}</p> : null}
-              <button className="btn btn-primary" type="submit" disabled={loading}>
-                {loading ? "Verificando..." : "Entrar"}
-              </button>
-            </form>
-          </div>
-        </section>
-      </main>
-    </div>
+          </label>
+          {error && (
+            <div className="toast error" role="alert">
+              {error}
+            </div>
+          )}
+          {hasSupabaseConfig ? (
+            <button className="btn btn-primary" disabled={loading}>
+              {loading ? "Entrando…" : "Entrar al panel"}
+            </button>
+          ) : (
+            <p>Falta conectar Supabase para iniciar sesión.</p>
+          )}
+          <Link href="/demo?view=kitchen">Explorar la cocina de prueba →</Link>
+        </form>
+      </section>
+    </main>
   );
 }
