@@ -4,6 +4,7 @@ import Owner from "./Owner";
 import "./owner.css";
 import Link from "next/link";
 import Menu from "../_menu/Menu";
+import Sala from "../admin/_components/Sala";
 import Kitchen, { type Ticket } from "../admin/_components/Kitchen";
 import type { Product } from "../_menu/catalog";
 
@@ -32,6 +33,8 @@ function initial(): Ticket[] {
     id: p.id,
     table_number: ["4", "9", "2", "6"][i],
     status: i === 0 ? "listo" : i === 1 ? "preparando" : "enviado",
+    soon: i === 1,
+    ready_at: i === 0 ? new Date(Date.now() - 120000).toISOString() : null,
     total: p.price * ((i % 2) + 1),
     created_at: new Date(Date.now() - [18, 12, 6, 2][i] * 60000).toISOString(),
     order_items: [
@@ -58,6 +61,7 @@ export default function Demo(props: Props) {
 }
 
 function Simulation({ start, table }: Props) {
+  const [account, setAccount] = useState<string>();
   const [board, view] = useState(start);
   const [orders, change] = useState(initial);
   const [catalog, edit] = useState(products);
@@ -65,22 +69,27 @@ function Simulation({ start, table }: Props) {
   const [sync, setSync] = useState(Date.now);
   const [selectedTable, selectTable] = useState(table);
   function open(next: string) {
+    setAccount(undefined);
     view(next);
     window.scrollTo(0, 0);
   }
+  const Board = board === "sala" ? Sala : Kitchen;
   return (
     <div className="demo">
       <nav className="demo-nav" aria-label="Modo de prueba">
         <Link href="/">← Domus</Link>
         <span>Demo · Sin pedidos reales</span>
-        {Object.entries({ menu: "Carta", kitchen: "Cocina", owner: "Dueño" }).map(([id, label]) => (
-          <button key={id} aria-pressed={board === id} onClick={() => open(id)}>
-            {label}
-          </button>
-        ))}
+        {Object.entries({ menu: "Carta", kitchen: "Cocina", sala: "Sala", owner: "Dueño" }).map(
+          ([id, label]) => (
+            <button key={id} aria-pressed={board === id} onClick={() => open(id)}>
+              {label}
+            </button>
+          ),
+        )}
       </nav>
       {board === "owner" ? (
         <Owner
+          account={account}
           orders={orders}
           products={catalog}
           edit={edit}
@@ -92,13 +101,27 @@ function Simulation({ start, table }: Props) {
             open("menu");
           }}
         />
-      ) : board === "kitchen" ? (
-        <Kitchen
+      ) : board === "kitchen" || board === "sala" ? (
+        <Board
+          checkout={(table?: string) => {
+            open("owner");
+            setAccount(table ?? "");
+          }}
           orders={orders}
           sync={sync}
-          update={async (o, status) => {
+          update={async (o, status, soon = false) => {
             change((prev) =>
-              prev.map((t) => (t.id === o.id ? { ...t, status, served_at: new Date().toISOString() } : t)),
+              prev.map((t) =>
+                t.id === o.id
+                  ? {
+                      ...t,
+                      status,
+                      soon,
+                      ready_at: status === "listo" ? new Date().toISOString() : null,
+                      served_at: status === "entregado" ? new Date().toISOString() : null,
+                    }
+                  : t,
+              ),
             );
             setSync(Date.now());
           }}

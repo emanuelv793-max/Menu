@@ -1,11 +1,21 @@
 import { useState } from "react";
-import { BookOpen, ChartColumn, ChevronRight, ChefHat, HelpCircle, QrCode, Wallet } from "lucide-react";
+import {
+  ConciergeBell,
+  BookOpen,
+  ChartColumn,
+  ChevronRight,
+  ChefHat,
+  HelpCircle,
+  QrCode,
+  Wallet,
+} from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { euro, type Product } from "../_menu/catalog";
 import type { Ticket } from "../admin/_components/Kitchen";
 import Sheet from "../_menu/Sheet";
 
 type Props = {
+  account?: string;
   orders: Ticket[];
   products: Product[];
   edit: (p: Product[]) => void;
@@ -15,6 +25,7 @@ type Props = {
   chooseTable: (table: string) => void;
 };
 const sections = [
+  ["Sala", "Servir pedidos y consultar mesas", ConciergeBell],
   ["Caja", "Ver cuentas y simular cobros", Wallet],
   ["Productos", "Cambiar precios y disponibilidad", BookOpen],
   ["Mesas QR", "Preparar la carta de una mesa", QrCode],
@@ -23,8 +34,9 @@ const sections = [
 ] as const;
 const sum = (list: Ticket[]) => list.reduce((total, t) => total + t.total, 0);
 
-export default function Owner({ orders, products, edit, paid, pay, open, chooseTable }: Props) {
-  const [panel, set] = useState("");
+export default function Owner({ account, orders, products, edit, paid, pay, open, chooseTable }: Props) {
+  const [panel, set] = useState(account !== undefined ? "Caja" : "");
+  const [focus, focusTable] = useState(account);
   const [table, number] = useState("8");
   const [message, notify] = useState("");
   const [selected, select] = useState<Product>();
@@ -60,7 +72,9 @@ export default function Owner({ orders, products, edit, paid, pay, open, chooseT
             aria-label={title}
             onClick={() => {
               notify("");
-              if (title === "Cocina") open("kitchen");
+              focusTable(undefined);
+              if (title === "Sala") open("sala");
+              else if (title === "Cocina") open("kitchen");
               else set(title);
             }}
           >
@@ -104,8 +118,12 @@ export default function Owner({ orders, products, edit, paid, pay, open, chooseT
                     Revisar pedido y Simular pedido.
                   </li>
                   <li>
-                    <b>Cocina.</b> Busca la mesa 8. Pulsa Preparar, Marcar listo y Entregar. Desplázate hacia
-                    abajo para ver cada columna en el móvil.
+                    <b>Cocina.</b> Busca la mesa 8. Pulsa Preparar y Avisar a sala. Al terminar el plato,
+                    pulsa Marcar listo.
+                  </li>
+                  <li>
+                    <b>Sala.</b> Revisa los platos listos, llévalos a la mesa y pulsa Marcar entregado. Abre
+                    Ver cuenta para ir a Caja.
                   </li>
                   <li>
                     <b>Dueño → Caja.</b> Comprueba el total de la mesa y pulsa Simular cobro. No se mueve
@@ -122,7 +140,7 @@ export default function Owner({ orders, products, edit, paid, pay, open, chooseT
                 </ol>
                 <p>
                   En el restaurante real, entra por Acceder con tu correo y contraseña. El rol admin habilita
-                  todas las secciones. El personal con rol staff tiene cocina y caja.
+                  todas las secciones. El personal con rol staff tiene cocina, sala y caja.
                 </p>
               </>
             )}
@@ -130,33 +148,41 @@ export default function Owner({ orders, products, edit, paid, pay, open, chooseT
               <>
                 <p>Solo se simula el registro del cobro. No se procesa ningún pago.</p>
                 {!tables.length && <strong>Todas las cuentas están cerradas.</strong>}
-                {tables.map((n) => {
-                  const tickets = pending.filter((t) => t.table_number === n);
-                  return (
-                    <article className="account" key={n}>
-                      <div className="row">
-                        <b>Mesa {n}</b>
-                        <b>{euro(sum(tickets))}</b>
-                      </div>
-                      {tickets.flatMap((t) =>
-                        t.order_items.map((i) => (
-                          <p key={t.id + i.id}>
-                            {i.quantity} × {i.products?.name}
-                          </p>
-                        )),
-                      )}
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => {
-                          pay([...paid, ...tickets.map((t) => t.id)]);
-                          notify("Mesa " + n + " · Cobro simulado de " + euro(sum(tickets)));
-                        }}
-                      >
-                        Simular cobro · Mesa {n}
-                      </button>
-                    </article>
-                  );
-                })}
+                {focus && (
+                  <button className="btn btn-outline" onClick={() => focusTable(undefined)}>
+                    Ver todas las mesas
+                  </button>
+                )}
+                {focus && !tables.includes(focus) && <p>Mesa {focus} sin saldo pendiente.</p>}
+                {tables
+                  .filter((n) => !focus || n === focus)
+                  .map((n) => {
+                    const tickets = pending.filter((t) => t.table_number === n);
+                    return (
+                      <article className="account" key={n}>
+                        <div className="row">
+                          <b>Mesa {n}</b>
+                          <b>{euro(sum(tickets))}</b>
+                        </div>
+                        {tickets.flatMap((t) =>
+                          t.order_items.map((i) => (
+                            <p key={t.id + i.id}>
+                              {i.quantity} × {i.products?.name}
+                            </p>
+                          )),
+                        )}
+                        <button
+                          className="btn btn-primary"
+                          onClick={() => {
+                            pay([...paid, ...tickets.map((t) => t.id)]);
+                            notify("Mesa " + n + " · Cobro simulado de " + euro(sum(tickets)));
+                          }}
+                        >
+                          Simular cobro · Mesa {n}
+                        </button>
+                      </article>
+                    );
+                  })}
               </>
             )}
             {panel === "Datos" && (

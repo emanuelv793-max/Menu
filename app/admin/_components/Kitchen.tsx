@@ -17,6 +17,9 @@ export type Ticket = {
   status: Status;
   created_at: string;
   total: number;
+  soon?: boolean;
+  ready_at?: string | null;
+  session_id?: string | null;
   served_at?: string | null;
   order_items: {
     id: string;
@@ -26,14 +29,38 @@ export type Ticket = {
     order_item_modifiers: { type: string; label: string }[];
   }[];
 };
-type Props = {
+export function TicketItems({ o }: { o: Ticket }) {
+  return (
+    <>
+      {" "}
+      {!o.order_items.length && <p role="alert">Falta el detalle del pedido. Actualiza el tablero.</p>}
+      {o.order_items.map((item) => (
+        <div key={item.id} className="ticket-line">
+          <b>{item.quantity}</b>
+          <div>
+            {item.products?.name || "Plato sin nombre"}
+            {item.order_item_modifiers.map((m, j) => (
+              <p key={j}>
+                {m.type === "extra" ? "+ " : "Sin "}
+                {m.label}
+              </p>
+            ))}
+            {item.note && <p>{item.note}</p>}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export type Props = {
   orders: Ticket[];
   sync: number;
   refresh?: () => void;
-  update: (o: Ticket, status: Status) => Promise<void>;
+  update: (o: Ticket, status: Status, soon?: boolean) => Promise<void>;
 };
 
-function Sound({ waiting }: { waiting: boolean }) {
+export function Sound({ waiting }: { waiting: boolean }) {
   const audio = useRef<AudioContext | null>(null);
   const [enabled, toggle] = useState(false);
   useEffect(() => {
@@ -89,11 +116,11 @@ export default function Kitchen({ orders, sync, refresh, update }: Props) {
     return () => clearInterval(timer);
   }, []);
   const filtered = orders.filter((o) => o.table_number.toLowerCase().includes(query.trim().toLowerCase()));
-  async function move(o: Ticket, status: Status) {
+  async function move(o: Ticket, status: Status, soon = false) {
     report("");
     setBusy((ids) => [...ids, o.id]);
     try {
-      await update(o, status);
+      await update(o, status, soon);
     } catch {
       report(
         "No se pudo actualizar la mesa " + o.table_number + ". Actualiza el tablero y comprueba su estado.",
@@ -174,24 +201,17 @@ export default function Kitchen({ orders, sync, refresh, update }: Props) {
                       <span>Pedido a las {time(o.created_at)}</span>
                       {euro(o.total)}
                     </div>
-                    {!o.order_items.length && (
-                      <p role="alert">Falta el detalle del pedido. Actualiza el tablero.</p>
+                    <TicketItems o={o} />
+                    {id === "preparando" && (
+                      <button
+                        className="btn btn-outline send-alert"
+                        disabled={busy.includes(o.id)}
+                        aria-pressed={!!o.soon}
+                        onClick={() => move(o, "preparando", !o.soon)}
+                      >
+                        {o.soon ? "Sala avisada · Cancelar" : "Avisar a sala"}
+                      </button>
                     )}
-                    {o.order_items.map((item) => (
-                      <div key={item.id} className="ticket-line">
-                        <b>{item.quantity}</b>
-                        <div>
-                          {item.products?.name || "Plato sin nombre"}
-                          {item.order_item_modifiers.map((m, j) => (
-                            <p key={j}>
-                              {m.type === "extra" ? "+ " : "Sin "}
-                              {m.label}
-                            </p>
-                          ))}
-                          {item.note && <p>{item.note}</p>}
-                        </div>
-                      </div>
-                    ))}
                     {next && (
                       <div className="tools">
                         {i > 0 && (

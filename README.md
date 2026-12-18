@@ -5,6 +5,12 @@
 Con Node 20.9 o posterior, ejecuta `npm ci` y `npm run dev`. Visita [la demo](http://localhost:3000/demo).
 Añade un plato y confirma el pedido simulado. Cambia a Cocina en la barra superior para prepararlo, marcarlo como listo y entregarlo. La demo conserva el carrito en el navegador. Los tickets de prueba se reinician al recargar la página.
 
+## Primer restaurante
+
+Lee [la guía para sala, cocina y caja](SERVICIO.md). Prueba [Sala en la demo local](http://localhost:3000/demo?view=sala).
+
+Para un proyecto de Supabase **nuevo y vacío**, usa en orden `supabase/schema.sql`, `supabase/migrations/20261217000000_place_order.sql`, `supabase/migrations/20261217000100_record_payment.sql` y `supabase/migrations/20261217000200_sala.sql`. El esquema inicial actualizado ya incluye las columnas de caja y el índice de productos. No ejecutes también las migraciones históricas. Crea el registro de restaurante con su nombre y slug en `restaurants`. Configura usuarios, carta y variables como se indica abajo. Esta versión presupone un solo local por proyecto.
+
 ## Probar la rama en un entorno independiente
 
 Usa una copia de pruebas de Supabase que ya tenga la carta, la caja y los modificadores.
@@ -13,6 +19,7 @@ de `supabase/migrations/20260203_add_cashier.sql`. El esquema inicial por sí so
 
 1. Aplica [la migración de pedidos](supabase/migrations/20261217000000_place_order.sql) en esa copia. Revoca la inserción directa de pedidos para anon y authenticated. No la apliques en una base compartida con clientes antiguos que dependan de esos permisos.
    A continuación aplica [la migración de caja](supabase/migrations/20261217000100_record_payment.sql). Requiere la función `is_staff()` de la migración de roles de 20260205 y permisos de lectura y escritura del personal en las tablas de caja. Esta función registra un cobro ya realizado. No procesa tarjetas.
+   Aplica también [los avisos de Sala](supabase/migrations/20261217000200_sala.sql) antes de usar los tableros. En instalaciones antiguas, revisa las políticas permisivas de acceso a pedidos y sesiones antes de conectar clientes reales.
 2. Configura las dos variables públicas de Supabase y `SUPABASE_SERVICE_ROLE_KEY` solo en el servidor, todas del mismo entorno. Sin la clave de servidor la API devuelve 503. Nunca publiques la clave ni la guardes en Git.
 3. Ejecuta `npm ci`, `npm test`, `npm run lint` y `npm run build`. Las pruebas usan PostgreSQL en memoria y datos ficticios.
 4. Con `npm run dev`, abre `/r/<slug>`, pide dos platos con cambios distintos y comprueba su detalle en cocina y el total en caja.
@@ -66,7 +73,9 @@ npm run dev
 - `/` presentación comercial
 - `/r/[slug]` carta del restaurante
 - `/admin` cocina (protegido)
-- `/login` login cocina
+- `/admin/sala` sala
+- `/admin/cashier` caja
+- `/login` acceso del personal
 - `/menu.pdf` carta completa (referencia)
 
 ## Notas
@@ -75,6 +84,6 @@ npm run dev
 
 ### Probar como dueño desde un móvil
 
-Abre `/demo?view=owner` y pulsa **Guía**. No requiere credenciales. Prueba en una misma pestaña el recorrido Carta → Cocina → Dueño → Caja → Datos. Los cambios de precio y disponibilidad afectan solo a esta demo. El QR de prueba abre otra simulación si lo escaneas en otro dispositivo.
+Abre `/demo?view=owner` y pulsa **Guía**. No requiere credenciales. Prueba en una misma pestaña el recorrido Carta → Cocina → Sala → Dueño → Caja → Datos. Los cambios de precio y disponibilidad afectan solo a esta demo. El QR de prueba abre otra simulación si lo escaneas en otro dispositivo.
 
-Para acceder al panel real, entra en `/login` con un usuario de Supabase que tenga rol `admin`. El panel abre en Cocina. El rol `staff` permite usar Cocina y Caja. La demo y los datos de producción están separados.
+Para acceder al panel real, entra en `/login` con un usuario de Supabase que tenga rol `admin`. El panel abre en Cocina. El rol `staff` permite usar Cocina, Sala y Caja. La demo y los datos de producción están separados.

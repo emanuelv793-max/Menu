@@ -70,7 +70,7 @@ export default function CashierTablePage() {
   const sessionId = useSearchParams().get("session");
   const router = useRouter();
 
-  const { id: restaurantId } = useRestaurant();
+  const { id: restaurantId, name } = useRestaurant();
   const [session, setSession] = useState<Session | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -159,6 +159,9 @@ export default function CashierTablePage() {
       if (paymentsError) throw paymentsError;
       setPayments((paymentsData ?? []) as Payment[]);
     } catch (err) {
+      setSession(null);
+      setOrders([]);
+      setPayments([]);
       setToast((err as Error).message || "No se pudo cargar la mesa.");
     } finally {
       setLoading(false);
@@ -220,6 +223,41 @@ export default function CashierTablePage() {
 
   return (
     <>
+      {session && !loading && orders.length > 0 && (
+        <section className="prebill">
+          <h2>{name}</h2>
+          <strong>Precuenta · Mesa {tableNumber}</strong>
+          <p>{new Date(session.opened_at).toLocaleString("es-ES")}</p>
+          {orders.flatMap((o) =>
+            o.order_items.map((i) => (
+              <div key={i.id}>
+                <div className="row">
+                  <span>
+                    {i.quantity} × {i.products?.name ?? "Producto"}
+                  </span>
+                  <b>{currency(i.quantity * i.price)}</b>
+                </div>
+                {i.order_item_modifiers?.map((m, index) => (
+                  <p key={index}>
+                    {m.type === "extra" ? "+" : "Sin"} {m.label}
+                  </p>
+                ))}
+              </div>
+            )),
+          )}
+          <hr />
+          <div className="row">
+            Total <b>{currency(total)}</b>
+          </div>
+          <div className="row">
+            Pagado <b>{currency(paidTotal)}</b>
+          </div>
+          <div className="row">
+            Pendiente <b>{currency(remaining)}</b>
+          </div>
+          <p>Precuenta informativa · No es una factura</p>
+        </section>
+      )}
       <main className="container">
         <section className="hero" style={{ alignItems: "start" }}>
           <div className="hero-card">
@@ -270,7 +308,8 @@ export default function CashierTablePage() {
                           ) ?? [];
                         return (
                           <div key={idx} style={{ marginBottom: 6 }}>
-                            {item.quantity} × {item.products?.name ?? "Producto"}
+                            {item.quantity} × {item.products?.name ?? "Producto"} ·{" "}
+                            {currency(item.quantity * item.price)}
                             {mods.length > 0 ? ` · ${mods.join(" · ")}` : ""}
                             {item.note ? ` · ${item.note}` : ""}
                           </div>
@@ -290,7 +329,7 @@ export default function CashierTablePage() {
                   </div>
                   <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
                     <button className="btn btn-outline" onClick={printTicket}>
-                      Imprimir ticket
+                      Imprimir precuenta
                     </button>
                     <button
                       className="btn btn-primary"

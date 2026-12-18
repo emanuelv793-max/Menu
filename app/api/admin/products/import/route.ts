@@ -1,37 +1,15 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/requireAdmin";
 import { supabaseService } from "@/lib/supabaseService";
 import { menuCartaSeed } from "@/src/seed/menuCarta.seed";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-
-const requireUser = async (request: Request) => {
-  const authHeader = request.headers.get("authorization") ?? "";
-  const token = authHeader.startsWith("Bearer ")
-    ? authHeader.slice("Bearer ".length).trim()
-    : "";
-
-  if (!token || !supabaseUrl || !anonKey) return null;
-
-  const authClient = createClient(supabaseUrl, anonKey, {
-    auth: { persistSession: false },
-  });
-  const { data, error } = await authClient.auth.getUser(token);
-  if (error || !data.user) return null;
-  return data.user;
-};
-
 export async function POST(request: Request) {
-  const user = await requireUser(request);
+  const user = await requireAdmin(request);
   if (!user) {
     return NextResponse.json({ message: "No autorizado." }, { status: 401 });
   }
   if (!supabaseService) {
-    return NextResponse.json(
-      { message: "Falta SUPABASE_SERVICE_ROLE_KEY." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "Falta SUPABASE_SERVICE_ROLE_KEY." }, { status: 500 });
   }
 
   const body = (await request.json()) as { restaurantId?: string; slug?: string };
@@ -39,16 +17,9 @@ export async function POST(request: Request) {
   const slug = (body.slug ?? "domus").trim();
 
   if (!restaurantId) {
-    const { data, error } = await supabaseService
-      .from("restaurants")
-      .select("id")
-      .eq("slug", slug)
-      .single();
+    const { data, error } = await supabaseService.from("restaurants").select("id").eq("slug", slug).single();
     if (error || !data?.id) {
-      return NextResponse.json(
-        { message: "No se encontró el restaurante." },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "No se encontró el restaurante." }, { status: 404 });
     }
     restaurantId = data.id;
   }
@@ -60,10 +31,7 @@ export async function POST(request: Request) {
 
   if (existingError) {
     console.error("[admin/products/import existing]", existingError);
-    return NextResponse.json(
-      { message: "No se pudo leer el catálogo existente." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "No se pudo leer el catálogo existente." }, { status: 500 });
   }
 
   const existingNames = new Set((existingRows ?? []).map((r) => (r.name ?? "").trim()));
@@ -86,10 +54,7 @@ export async function POST(request: Request) {
 
   if (error) {
     console.error("[admin/products/import upsert]", error);
-    return NextResponse.json(
-      { message: "No se pudo importar el menú." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "No se pudo importar el menú." }, { status: 500 });
   }
 
   let created = 0;

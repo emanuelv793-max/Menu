@@ -7,7 +7,7 @@ export default async function DemoPage({
   const { view, table } = await searchParams;
   return (
     <Demo
-      start={view === "owner" || view === "kitchen" ? view : "menu"}
+      start={view === "sala" || view === "owner" || view === "kitchen" ? view : "menu"}
       table={typeof table === "string" ? table.trim() : ""}
     />
   );

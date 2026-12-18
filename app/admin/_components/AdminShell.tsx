@@ -5,12 +5,22 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { hasSupabaseConfig, supabase } from "@/lib/supabaseClient";
 
-import { ChefHat, Wallet, BookOpen, ChartColumn, QrCode, LogOut, ArrowUpRight } from "lucide-react";
+import {
+  ConciergeBell,
+  ChefHat,
+  Wallet,
+  BookOpen,
+  ChartColumn,
+  QrCode,
+  LogOut,
+  ArrowUpRight,
+} from "lucide-react";
 import Brand from "@/app/_components/Brand";
 import { RestaurantContext, type Restaurant } from "./Restaurant";
 
 const sections = [
   ["/admin", "Cocina", ChefHat],
+  ["/admin/sala", "Sala", ConciergeBell],
   ["/admin/cashier", "Caja", Wallet],
   ["/admin/products", "Productos", BookOpen],
   ["/admin/qr", "Mesas QR", QrCode],
@@ -109,8 +119,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     };
   }, [reportError]);
 
-  const allowed = sections.filter((_, i) => userRole === "admin" || i < 2);
-  const restricted = userRole === "staff" && pathname !== "/admin" && !pathname.startsWith("/admin/cashier");
+  const allowed = sections.filter(
+    ([href]) => userRole === "admin" || ["/admin", "/admin/sala", "/admin/cashier"].includes(href),
+  );
+  const restricted =
+    userRole === "staff" &&
+    !allowed.some(([href]) => pathname === href || (href !== "/admin" && pathname.startsWith(href + "/")));
   useEffect(() => {
     if (restricted) router.replace("/admin");
   }, [restricted, router]);

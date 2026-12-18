@@ -1,4 +1,4 @@
-﻿-- Restaurants
+-- Restaurants
 create table if not exists public.restaurants (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -92,6 +92,12 @@ create unique index if not exists table_sessions_open_unique
   on public.table_sessions(restaurant_id, table_number)
   where status = 'open';
 alter table public.table_sessions enable row level security;
+
+alter table public.orders
+  add column if not exists session_id uuid references public.table_sessions(id) on delete set null,
+  add column if not exists is_paid boolean not null default false;
+create index if not exists orders_session_idx on public.orders(session_id);
+create unique index if not exists products_restaurant_name_key on public.products(restaurant_id,name);
 
 -- Payments
 create table if not exists public.payments (
@@ -394,73 +400,13 @@ begin
   end if;
 end $$;
 
--- orders
-create policy "orders_insert_anon"
-  on public.orders
-  for insert
-  to anon, authenticated
-  with check (true);
-
-create policy "orders_select_auth"
-  on public.orders
-  for select
-  to authenticated
-  using (true);
-
-create policy "orders_update_auth"
-  on public.orders
-  for update
-  to authenticated
-  using (true)
-  with check (true);
-
-create policy "orders_delete_auth"
-  on public.orders
-  for delete
-  to authenticated
-  using (true);
-
--- order items
-create policy "order_items_insert_anon"
-  on public.order_items
-  for insert
-  to anon, authenticated
-  with check (true);
-
-create policy "order_items_select_auth"
-  on public.order_items
-  for select
-  to authenticated
-  using (true);
-
--- order item modifiers
-do $$
-begin
-  if not exists (select 1 from pg_policies where policyname = 'order_item_modifiers_insert_anon') then
-    create policy "order_item_modifiers_insert_anon"
-      on public.order_item_modifiers
-      for insert
-      to anon, authenticated
-      with check (true);
-  end if;
-  if not exists (select 1 from pg_policies where policyname = 'order_item_modifiers_select_auth') then
-    create policy "order_item_modifiers_select_auth"
-      on public.order_item_modifiers
-      for select
-      to authenticated
-      using (true);
-  end if;
-  if not exists (select 1 from pg_policies where policyname = 'order_item_modifiers_delete_auth') then
-    create policy "order_item_modifiers_delete_auth"
-      on public.order_item_modifiers
-      for delete
-      to authenticated
-      using (true);
-  end if;
-end $$;
-
-create policy "order_items_delete_auth"
-  on public.order_items
-  for delete
-  to authenticated
-  using (true);
+-- Minimum Data API access for a new single-restaurant project.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.restaurants,public.products,public.product_modifiers to anon,authenticated;
+grant select on public.orders,public.order_items,public.order_item_modifiers,public.table_sessions,
+ public.payments,public.user_roles to authenticated;
+grant update on public.orders,public.table_sessions to authenticated;
+grant insert on public.payments to authenticated;
+grant select,insert,update,delete on public.restaurants,public.products,public.product_modifiers,
+ public.orders,public.order_items,public.order_item_modifiers,public.table_sessions,public.payments,
+ public.user_roles,public.app_error_logs to service_role;

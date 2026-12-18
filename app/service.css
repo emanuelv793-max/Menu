@@ -555,3 +555,100 @@ a.order-card:hover {
     grid-template-columns: 1fr;
   }
 }
+
+.send-alert,
+.floor .ticket .btn {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.floor .ready {
+  --tone: #126044;
+  --tint: #c1e8d0;
+  background: #e1eee6;
+}
+.floor .soon {
+  --tone: #955219;
+  --tint: #f8dfb5;
+  background: #f6eee0;
+}
+.floor .waiting {
+  --tone: #506561;
+  --tint: #dce4df;
+}
+.floor .ticket h3 {
+  font-size: clamp(23px, 2vw, 32px);
+}
+.floor .ticket .status-text {
+  margin-top: 5px;
+}
+.floor .ticket-line {
+  font-size: 16px;
+}
+.floor .bill {
+  padding: 10px 0;
+  display: block;
+  text-align: center;
+  width: 100%;
+  font-size: 14px;
+  color: var(--green);
+  font-weight: 600;
+}
+.floor .bill:hover {
+  text-decoration: underline;
+}
+.floor .lanes {
+  margin-top: 14px;
+}
+@media (max-width: 450px) {
+  .demo .demo-nav button {
+    padding: 10px 8px;
+  }
+  .demo .demo-nav span:before {
+    content: "";
+  }
+  .demo .demo-nav {
+    gap: 1px;
+  }
+}
+@media (max-width: 365px) {
+  .demo .demo-nav a {
+    font-size: 0;
+  }
+  .demo .demo-nav a:after {
+    font-size: 16px;
+    content: "←";
+  }
+}
+
+.prebill {
+  display: none;
+}
+@media print {
+  body:has(.prebill),
+  .workspace:has(.prebill) {
+    background: white;
+    min-height: 0;
+  }
+  .desk:has(.prebill) > :not(.prebill) {
+    display: none !important;
+  }
+  .prebill {
+    display: block;
+    color: black;
+    max-width: 72mm;
+    margin: auto;
+    font: 12px/1.5 monospace;
+    overflow-wrap: anywhere;
+  }
+  .prebill p {
+    color: black;
+    margin: 5px 0;
+  }
+  .prebill .row {
+    margin-top: 5px;
+    break-inside: avoid;
+  }
+  .prebill b {
+    white-space: nowrap;
+  }
+}

@@ -1,29 +1,9 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/requireAdmin";
 import { supabaseService } from "@/lib/supabaseService";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
-
-const requireUser = async (request: Request) => {
-  const authHeader = request.headers.get("authorization") ?? "";
-  const token = authHeader.startsWith("Bearer ")
-    ? authHeader.slice("Bearer ".length).trim()
-    : "";
-
-  if (!token) return null;
-  if (!supabaseUrl || !anonKey) return null;
-
-  const authClient = createClient(supabaseUrl, anonKey, {
-    auth: { persistSession: false },
-  });
-  const { data, error } = await authClient.auth.getUser(token);
-  if (error || !data.user) return null;
-  return data.user;
-};
-
 export async function GET(request: Request) {
-  const user = await requireUser(request);
+  const user = await requireAdmin(request);
   if (!user) return NextResponse.json({ message: "No autorizado." }, { status: 401 });
   if (!supabaseService) {
     return NextResponse.json({ message: "Falta SUPABASE_SERVICE_ROLE_KEY." }, { status: 500 });
@@ -43,17 +23,14 @@ export async function GET(request: Request) {
     .order("label");
 
   if (error) {
-    return NextResponse.json(
-      { message: "No se pudieron cargar los modificadores." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "No se pudieron cargar los modificadores." }, { status: 500 });
   }
 
   return NextResponse.json({ modifiers: data ?? [] });
 }
 
 export async function POST(request: Request) {
-  const user = await requireUser(request);
+  const user = await requireAdmin(request);
   if (!user) return NextResponse.json({ message: "No autorizado." }, { status: 401 });
   if (!supabaseService) {
     return NextResponse.json({ message: "Falta SUPABASE_SERVICE_ROLE_KEY." }, { status: 500 });
@@ -85,17 +62,14 @@ export async function POST(request: Request) {
     .single();
 
   if (error || !data?.id) {
-    return NextResponse.json(
-      { message: "No se pudo crear el modificador." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "No se pudo crear el modificador." }, { status: 500 });
   }
 
   return NextResponse.json({ id: data.id }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
-  const user = await requireUser(request);
+  const user = await requireAdmin(request);
   if (!user) return NextResponse.json({ message: "No autorizado." }, { status: 401 });
   if (!supabaseService) {
     return NextResponse.json({ message: "Falta SUPABASE_SERVICE_ROLE_KEY." }, { status: 500 });
@@ -125,23 +99,17 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ message: "Nada para actualizar." }, { status: 400 });
   }
 
-  const { error } = await supabaseService
-    .from("product_modifiers")
-    .update(update)
-    .eq("id", id);
+  const { error } = await supabaseService.from("product_modifiers").update(update).eq("id", id);
 
   if (error) {
-    return NextResponse.json(
-      { message: "No se pudo actualizar el modificador." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "No se pudo actualizar el modificador." }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {
-  const user = await requireUser(request);
+  const user = await requireAdmin(request);
   if (!user) return NextResponse.json({ message: "No autorizado." }, { status: 401 });
   if (!supabaseService) {
     return NextResponse.json({ message: "Falta SUPABASE_SERVICE_ROLE_KEY." }, { status: 500 });
@@ -151,18 +119,11 @@ export async function DELETE(request: Request) {
   const id = (url.searchParams.get("id") ?? "").trim();
   if (!id) return NextResponse.json({ message: "Falta id." }, { status: 400 });
 
-  const { error } = await supabaseService
-    .from("product_modifiers")
-    .delete()
-    .eq("id", id);
+  const { error } = await supabaseService.from("product_modifiers").delete().eq("id", id);
 
   if (error) {
-    return NextResponse.json(
-      { message: "No se pudo eliminar el modificador." },
-      { status: 500 }
-    );
+    return NextResponse.json({ message: "No se pudo eliminar el modificador." }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });
 }
-

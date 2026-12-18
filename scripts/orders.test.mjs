@@ -122,3 +122,47 @@ test("Caja · saldo exacto, repetición y cierre", async (t) => {
   assert.equal((await db.query("select count(*)::int as n from payments")).rows[0].n, 2);
   assert.equal((await db.query("select is_paid from orders")).rows[0].is_paid, true);
 });
+
+test("Instalación limpia · carta, cocina, sala, permisos y cierre de mesa", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(`
+ create role anon; create role authenticated; create role service_role bypassrls;
+ create publication supabase_realtime;
+ create schema auth; create table auth.users(id uuid primary key default gen_random_uuid());
+ create function auth.uid() returns uuid language sql as $$select current_setting('test.uid',true)::uuid$$;
+ grant usage on schema auth to authenticated;
+ `);
+  await db.exec(sql("schema.sql"));
+  for (const name of ["000000_place_order", "000100_record_payment", "000200_sala"])
+    await db.exec(sql("migrations/20261217" + name + ".sql"));
+  await db.exec(`
+ insert into auth.users default values;
+ insert into user_roles(user_id,role) select id,'staff' from auth.users;
+ insert into restaurants(name,slug) values ('Oliva','oliva');
+ insert into products(restaurant_id,name,price) select id,'Pasta',12 from restaurants;
+ set role service_role;
+ select place_order_v2('oliva','8',jsonb_build_array(jsonb_build_object('productId',id,'qty',1))) from products;
+ reset role;
+ select set_config('test.uid', gen_random_uuid()::text,false);
+ set role authenticated;`);
+  assert.equal((await db.query("select * from orders")).rows.length, 0);
+  await db.exec(
+    `reset role;select set_config('test.uid',id::text,false) from auth.users;set role authenticated;`,
+  );
+  const update = async (clause) =>
+    (await db.query("update orders set " + clause + " returning soon,ready_at,served_at")).rows[0];
+  assert.equal((await update("status='preparando',soon=true")).soon, true);
+  const ready = await update("status='listo'");
+  assert.ok(ready.ready_at);
+  assert.equal(ready.soon, false);
+  assert.equal((await update("status='preparando'")).ready_at, null);
+  await update("status='listo'");
+  assert.ok((await update("status='entregado' where status='listo'")).served_at);
+  assert.equal(await update("status='entregado' where status='listo'"), undefined);
+  assert.equal(
+    (await db.query("select record_payment_v2(id,restaurant_id,'card',12,12) as closed from table_sessions"))
+      .rows[0].closed,
+    true,
+  );
+});
